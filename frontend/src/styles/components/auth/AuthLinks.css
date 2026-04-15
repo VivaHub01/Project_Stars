@@ -1,0 +1,32 @@
+.auth-links {
+    font-size: 14.5px;
+    text-align: center;
+    margin: 20px 0 15px;
+}
+
+.auth-links p a {
+    color: var(--color-dark);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-links p a:hover {
+    text-decoration: underline;
+}
+
+.auth-links--center {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: -10px 0 20px;
+    padding: 0;
+}
+
+.auth-links--center a {
+    color: var(--color-dark);
+    text-decoration: underline;
+    font-size: 14.5px;
+    text-align: center;
+    width: 100%;
+    display: block;
+}

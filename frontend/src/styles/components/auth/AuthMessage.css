@@ -1,0 +1,35 @@
+.auth-message {
+    padding: 10px;
+    border-radius: var(--border-radius-1);
+    margin-bottom: 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.auth-message--error {
+    color: var(--color-danger);
+}
+
+.auth-message--success {
+    color: var(--color-success);
+}
+
+.auth-message--info {
+    color: var(--color-info-dark);
+}
+
+.auth-message__icon {
+    font-size: 24px;
+}
+
+.auth-message__text {
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.auth-message__text strong {
+    color: var(--color-primary);
+}

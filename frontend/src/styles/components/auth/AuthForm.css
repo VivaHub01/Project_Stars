@@ -1,0 +1,22 @@
+.auth-form {
+    width: 420px;
+    color: var(--color-dark);
+    background: var(--color-white);
+    padding: 30px 40px;
+    border-radius: var(--card-border-radius);
+    box-shadow: var(--box-shadow);
+    transition: all 300ms ease;
+}
+
+.auth-form:hover {
+    box-shadow: none;
+}
+
+.auth-form h2 {
+    font-size: 36px;
+    text-align: center;
+}
+
+.auth-form h2:not(:last-child) {
+    margin-bottom: 20px;
+}

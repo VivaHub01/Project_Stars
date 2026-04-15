@@ -1,0 +1,511 @@
+.accelerators-container {
+  padding: 1.5rem;
+  max-width: 100%;
+}
+
+.accelerators-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--color-light);
+}
+
+.accelerators-header h2 {
+  font-size: 1.8rem;
+  color: var(--color-dark);
+  margin: 0;
+}
+
+.accelerators-search-box {
+  display: flex;
+  align-items: center;
+  background: var(--color-white);
+  padding: 0.6rem 1rem;
+  border-radius: var(--border-radius-2);
+  box-shadow: var(--box-shadow);
+  width: 250px;
+}
+
+.accelerators-search-box span {
+  color: var(--color-dark-variant);
+}
+
+.accelerators-search-box input {
+  background: transparent;
+  border: none;
+  color: var(--color-dark);
+  padding-left: 0.5rem;
+  width: 100%;
+}
+
+.accelerators-search-box input:focus {
+  outline: none;
+}
+
+.accelerators-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(280px, 1fr));
+  gap: 1.6rem;
+}
+
+.accelerators-card {
+  background: var(--color-white);
+  padding: var(--card-padding);
+  border-radius: var(--card-border-radius);
+  box-shadow: var(--box-shadow);
+  transition: all 300ms ease;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.accelerators-card:hover {
+  box-shadow: none;
+}
+
+.accelerators-card.add-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  cursor: pointer;
+  border: 2px dashed var(--color-primary);
+  background: transparent;
+}
+
+.accelerators-card.create-mode {
+  border: 2px solid var(--color-primary);
+}
+
+.accelerators-card.edit-mode {
+  border: 2px solid var(--color-warning);
+}
+
+.accelerators-add-content {
+  text-align: center;
+  color: var(--color-primary);
+}
+
+.accelerators-add-content .material-icons-sharp {
+  font-size: 3rem;
+  color: var(--color-primary);
+  margin-bottom: 1rem;
+}
+
+.accelerators-add-content h3 {
+  color: var(--color-dark);
+  margin: 0.5rem 0;
+  font-size: 1.2rem;
+}
+
+.accelerators-add-content p {
+  margin: 0;
+  color: var(--color-dark-variant);
+  font-size: 0.85rem;
+}
+
+.accelerators-card-image {
+  position: relative;
+  height: 12rem;
+  overflow: hidden;
+  border-radius: var(--border-radius-2);
+  flex-shrink: 0;
+  background: var(--color-light);
+}
+
+.accelerators-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.accelerators-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--color-light);
+}
+
+.accelerators-image-placeholder .material-icons-sharp {
+  font-size: 4rem;
+  color: var(--color-dark-variant);
+}
+
+.accelerators-status-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--border-radius-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  width: auto;
+  min-width: 4rem;
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: opacity 300ms ease;
+  z-index: 10;
+}
+
+.accelerators-status-badge.success {
+  background: var(--color-success);
+  color: var(--color-dark);
+}
+
+.accelerators-status-badge.danger {
+  background: var(--color-danger);
+  color: var(--color-dark);
+}
+
+.accelerators-edit-btn {
+  position: absolute;
+  top: 1rem;
+  left: 3.5rem;
+  background: var(--color-warning);
+  color: var(--color-dark);
+  border: none;
+  border-radius: 50%;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 300ms ease;
+  z-index: 10;
+}
+
+.accelerators-edit-btn:hover,
+.accelerators-delete-btn:hover,
+.accelerators-status-badge:hover {
+  opacity: 0.8;
+}
+
+.accelerators-delete-btn {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  background: var(--color-danger);
+  color: var(--color-dark);
+  border: none;
+  border-radius: 50%;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 300ms ease;
+  z-index: 10;
+}
+
+.accelerators-card-content {
+  padding-top: 1rem;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.accelerators-info {
+  flex-grow: 1;
+}
+
+.accelerators-abbreviation {
+  color: var(--color-primary);
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.accelerators-name {
+  color: var(--color-dark);
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+.accelerators-description {
+  color: var(--color-dark-variant);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin-top: 0.5rem;
+}
+
+.accelerators-input,
+.accelerators-textarea {
+  width: 100%;
+  border: 2px solid var(--color-light);
+  border-radius: var(--border-radius-1);
+  padding: 0.6rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.9rem;
+  background: var(--color-background);
+  color: var(--color-dark);
+  font-family: inherit;
+}
+
+.accelerators-textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.accelerators-input:focus,
+.accelerators-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(115, 128, 236, 0.1);
+}
+
+.accelerators-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.accelerators-cancel-btn,
+.accelerators-confirm-btn {
+  flex: 1;
+  padding: 0.6rem;
+  border: none;
+  border-radius: var(--border-radius-1);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.accelerators-cancel-btn {
+  background: var(--color-danger);
+  color: white;
+}
+
+.accelerators-confirm-btn.success {
+  background: var(--color-success);
+  color: white;
+}
+
+.accelerators-cancel-btn:hover,
+.accelerators-confirm-btn.success:hover {
+  transform: translateY(-2px);
+  filter: brightness(0.9);
+}
+
+.accelerators-cancel-btn .material-icons-sharp,
+.accelerators-confirm-btn .material-icons-sharp {
+  font-size: 1.2rem;
+  color: white;
+}
+
+/* Image upload styles */
+.accelerators-image-upload-label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  height: 100%;
+}
+
+.accelerators-photo-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.accelerators-photo-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--border-radius-2);
+  transition: all 0.3s ease;
+}
+
+.accelerators-photo-change-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: var(--border-radius-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+
+.accelerators-photo-change-overlay .material-icons-sharp {
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.accelerators-photo-wrapper:hover .accelerators-photo-change-overlay {
+  opacity: 1;
+}
+
+.accelerators-photo-upload-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--color-light);
+  border-radius: var(--border-radius-2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.accelerators-photo-upload-wrapper:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.accelerators-photo-upload-placeholder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.accelerators-icon-wrapper.building-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.accelerators-icon-wrapper.building-icon .material-icons-sharp {
+  font-size: 4rem;
+  color: var(--color-dark);
+}
+
+.accelerators-icon-wrapper.edit-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.accelerators-icon-wrapper.edit-icon .material-icons-sharp {
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.accelerators-photo-upload-wrapper:hover .accelerators-icon-wrapper.building-icon {
+  opacity: 0;
+}
+
+.accelerators-photo-upload-wrapper:hover .accelerators-icon-wrapper.edit-icon {
+  opacity: 1;
+}
+
+/* Responsive Design */
+@media screen and (max-width: 1600px) {
+  .accelerators-cards {
+    grid-template-columns: repeat(4, minmax(250px, 1fr));
+  }
+}
+
+@media screen and (max-width: 1400px) {
+  .accelerators-cards {
+    grid-template-columns: repeat(3, minmax(250px, 1fr));
+  }
+}
+
+@media screen and (max-width: 1200px) {
+  .accelerators-cards {
+    grid-template-columns: repeat(3, minmax(230px, 1fr));
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .accelerators-cards {
+    grid-template-columns: repeat(2, minmax(250px, 1fr));
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .accelerators-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .accelerators-search-box {
+    width: 100%;
+  }
+  
+  .accelerators-cards {
+    grid-template-columns: repeat(2, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+  
+  .accelerators-delete-btn,
+  .accelerators-edit-btn {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  
+  .accelerators-delete-btn {
+    top: 0.5rem;
+    left: 0.5rem;
+  }
+  
+  .accelerators-edit-btn {
+    top: 0.5rem;
+    left: 2.8rem;
+  }
+   
+  .accelerators-edit-btn .material-icons-sharp,
+  .accelerators-delete-btn .material-icons-sharp {
+    font-size: 1rem;
+  }
+  
+  .accelerators-status-badge {
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .accelerators-cards {
+    grid-template-columns: 1fr;
+  }
+  
+  .accelerators-card-image {
+    height: 10rem;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .accelerators-cards {
+    grid-template-columns: 1fr;
+  }
+  
+  .accelerators-university-header {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.5rem;
+  }
+  
+  .accelerators-actions {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,68 @@
+.role-switcher-wrapper {
+    display: inline-block;
+}
+
+.role-switcher {
+    background: var(--color-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 1.6rem;
+    width: auto;
+    min-width: 4.2rem;
+    cursor: pointer;
+    border-radius: var(--border-radius-1);
+    gap: 0;
+}
+
+.role-switcher span {
+    font-size: 1.2rem;
+    width: 1.6rem;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    color: var(--color-dark);
+    border-radius: var(--border-radius-1);
+}
+
+.role-switcher span.active {
+    background: var(--color-primary);
+    color: white;
+    border-radius: var(--border-radius-1);
+}
+
+.role-switcher span:hover:not(.active) {
+    background: var(--color-primary-variant);
+    color: white;
+    transform: scale(1.05);
+}
+
+@keyframes roleSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.role-switcher span[style*="cursor: wait"] {
+    animation: roleSpin 1s linear infinite;
+}
+
+/* Dark theme support */
+.dark-theme-variables .role-switcher span.active {
+    background: var(--color-primary);
+    color: white;
+}
+
+/* Responsive */
+@media screen and (max-width: 768px) {
+    .role-switcher {
+        height: 1.4rem;
+        min-width: 3.8rem;
+    }
+    
+    .role-switcher span {
+        font-size: 1rem;
+        width: 1.4rem;
+    }
+}

@@ -1,0 +1,32 @@
+.auth-button {
+    width: 100%;
+    height: 45px;
+    background: var(--color-primary);
+    border: none;
+    outline: none;
+    border-radius: 40px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .1);
+    cursor: pointer;
+    font-size: 16px;
+    color: white;
+    font-weight: 600;
+    transition: all 300ms ease;
+}
+
+.auth-button:hover:not(:disabled) {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+.auth-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.auth-button--success {
+    background: var(--color-success);
+}
+
+.auth-button--danger {
+    background: var(--color-danger);
+}

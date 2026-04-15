@@ -1,0 +1,10 @@
+.confirmation-message {
+    text-align: center;
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+
+.confirmation-message strong {
+    color: var(--color-primary);
+    font-size: 1.1em;
+}

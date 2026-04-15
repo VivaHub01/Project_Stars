@@ -1,0 +1,394 @@
+.accelerator-photo {
+  position: relative;
+  width: 100%;
+  max-height: 400px;
+  background: var(--color-light);
+  margin-bottom: 1.5rem;
+  border-radius: var(--card-border-radius);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.accelerator-photo img {
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+  object-position: center;
+  background: var(--color-background);
+}
+
+.accelerator-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 200px;
+  background: var(--color-light);
+}
+
+.accelerator-image-placeholder .material-icons-sharp {
+  font-size: 5rem;
+  color: var(--color-dark-variant);
+}
+
+/* Стили для загрузки фото (режим редактирования) */
+.accelerator-image-upload-label {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.accelerator-photo-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-background);
+  min-height: 200px;
+  max-height: 400px;
+}
+
+.accelerator-photo-wrapper img {
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.accelerator-photo-change-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+
+.accelerator-photo-change-overlay .material-icons-sharp {
+  font-size: 2.5rem;
+  color: var(--color-primary);
+}
+
+.accelerator-photo-wrapper:hover .accelerator-photo-change-overlay {
+  opacity: 1;
+}
+
+.accelerator-photo-upload-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 200px;
+  max-height: 400px;
+  background: var(--color-light);
+  cursor: pointer;
+}
+
+.accelerator-photo-upload-placeholder {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+}
+
+.accelerator-icon-wrapper.building-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.accelerator-icon-wrapper.building-icon .material-icons-sharp {
+  font-size: 4rem;
+  color: var(--color-dark-variant);
+  transition: opacity 0.3s ease;
+}
+
+.accelerator-icon-wrapper.edit-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.accelerator-icon-wrapper.edit-icon .material-icons-sharp {
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.accelerator-photo-upload-wrapper:hover .accelerator-icon-wrapper.building-icon .material-icons-sharp {
+  opacity: 0;
+}
+
+.accelerator-photo-upload-wrapper:hover .accelerator-icon-wrapper.edit-icon {
+  opacity: 1;
+}
+
+.accelerator-admin-controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-bottom: 1.5rem;
+}
+
+.accelerator-container {
+  background: var(--color-white);
+  padding: var(--card-padding);
+  border-radius: var(--card-border-radius);
+  box-shadow: var(--box-shadow);
+  margin-bottom: 1.5rem;
+}
+
+.accelerator-container h2 {
+  color: var(--color-dark);
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+/* Строки с информацией */
+.accelerator-info-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-light);
+  flex-wrap: wrap;
+}
+
+.accelerator-info-row .material-icons-sharp {
+  color: var(--color-primary);
+  font-size: 1.2rem;
+}
+
+.accelerator-info-row strong {
+  min-width: 100px;
+  color: var(--color-dark);
+  flex-shrink: 0;
+}
+
+.accelerator-info-row span:last-child,
+.accelerator-info-row a {
+  color: var(--color-dark-variant);
+  word-break: break-all;
+}
+
+.accelerator-info-row a:hover {
+  color: var(--color-primary);
+}
+
+/* Поля ввода */
+.accelerator-edit-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-light);
+  border-radius: var(--border-radius-1);
+  background: var(--color-background);
+  color: var(--color-dark);
+  font-family: inherit;
+  font-size: 1rem;
+  box-sizing: border-box;
+  margin-bottom: 1rem;
+}
+
+.accelerator-edit-input-inline {
+  flex: 1;
+  min-width: 200px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-light);
+  border-radius: var(--border-radius-1);
+  background: var(--color-background);
+  color: var(--color-dark);
+  font-family: inherit;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.accelerator-edit-input:focus,
+.accelerator-edit-input-inline:focus,
+.accelerator-edit-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(115, 128, 236, 0.1);
+}
+
+/* Описание */
+.accelerator-description {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+}
+
+.accelerator-description strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--color-dark);
+}
+
+.accelerator-description p {
+  color: var(--color-dark-variant);
+  line-height: 1.6;
+  margin-bottom: 0.5rem;
+}
+
+.accelerator-edit-textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--color-light);
+  border-radius: var(--border-radius-1);
+  background: var(--color-background);
+  color: var(--color-dark);
+  font-family: inherit;
+  resize: vertical;
+  margin-top: 0.5rem;
+  box-sizing: border-box;
+}
+
+/* Статус */
+.accelerator-status {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--border-radius-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-badge.active {
+  background: var(--color-success);
+  color: white;
+}
+
+.status-badge.inactive {
+  background: var(--color-danger);
+  color: white;
+}
+
+/* Программы */
+.accelerator-program {
+  background: var(--color-white);
+  padding: var(--card-padding);
+  border-radius: var(--card-border-radius);
+  box-shadow: var(--box-shadow);
+}
+
+.accelerator-program h3 {
+  color: var(--color-dark);
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--color-light);
+}
+
+.accelerator-program-item {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--border-radius-2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: var(--color-background);
+}
+
+.accelerator-program-item:hover {
+  transform: translateX(5px);
+  box-shadow: var(--box-shadow);
+}
+
+.program-icon .material-icons-sharp {
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.program-content h4 {
+  color: var(--color-dark);
+  margin-bottom: 0.25rem;
+}
+
+.program-content p {
+  color: var(--color-dark-variant);
+  font-size: 0.85rem;
+}
+
+.text-muted {
+  color: var(--color-info-dark);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .accelerator-info-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .accelerator-info-row strong {
+    min-width: auto;
+    margin-bottom: 0.25rem;
+  }
+  
+  .accelerator-info-row .accelerator-edit-input-inline {
+    width: 100%;
+    min-width: auto;
+  }
+  
+  .accelerator-admin-controls {
+    justify-content: stretch;
+  }
+  
+  .accelerator-admin-controls button {
+    flex: 1;
+  }
+  
+  .accelerator-program-item {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .program-icon .material-icons-sharp {
+    font-size: 1.5rem;
+  }
+  
+  .accelerator-container > .accelerator-edit-input {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .accelerator-icon-wrapper.building-icon .material-icons-sharp {
+    font-size: 3rem;
+  }
+  
+  .accelerator-icon-wrapper.edit-icon .material-icons-sharp {
+    font-size: 1.5rem;
+  }
+  
+  .accelerator-photo img,
+  .accelerator-photo-wrapper img {
+    max-height: 250px;
+  }
+  
+  .accelerator-image-placeholder,
+  .accelerator-photo-wrapper,
+  .accelerator-photo-upload-wrapper {
+    min-height: 150px;
+  }
+}

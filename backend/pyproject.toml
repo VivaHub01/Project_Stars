@@ -1,0 +1,29 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Napoleon",email = "vivahub01@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi (>=0.121.3,<0.122.0)",
+    "sqlalchemy (>=2.0.44,<3.0.0)",
+    "pydantic (>=2.12.4,<3.0.0)",
+    "pydantic-settings (>=2.12.0,<3.0.0)",
+    "pyjwt (>=2.10.1,<3.0.0)",
+    "alembic (>=1.17.2,<2.0.0)",
+    "bcrypt (>=5.0.0,<6.0.0)",
+    "aiosmtplib (>=5.0.0,<6.0.0)",
+    "email-validator (>=2.3.0,<3.0.0)",
+    "phonenumbers (>=9.0.19,<10.0.0)",
+    "uvicorn (>=0.38.0,<0.39.0)",
+    "asyncpg (>=0.30.0,<0.31.0)",
+    "python-multipart (>=0.0.20,<0.0.21)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
