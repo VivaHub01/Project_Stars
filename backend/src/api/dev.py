@@ -52,7 +52,7 @@ async def switch_my_role(
     if not result:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid role. Available roles: superadmin, admin, SUPERVISOR, user"
+            detail=f"Invalid role. Available roles: superadmin, admin, supervisor, user"
         )
     
     return result

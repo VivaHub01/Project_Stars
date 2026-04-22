@@ -13,8 +13,8 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../src'))
 from src.core.config import settings
 from src.core.database import Base
 from src.models.user import User
-from src.models.curator import Curator
-from src.models.accelerator import Accelerator
+from src.models.supervisor import Supervisor
+from src.models.accelerator import Accelerator, accelerator_admin, accelerator_supervisor
 from src.models.project import Project, ProjectMember
 from src.models.message import Message
 from src.models.event import Event

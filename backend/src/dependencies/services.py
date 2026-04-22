@@ -49,8 +49,9 @@ def get_auth_service(
 
 def get_accelerator_service(
     accelerator_repository: AcceleratorRepository = Depends(get_accelerator_repository),
+    user_repository: UserRepository = Depends(get_user_repository),
 ) -> AcceleratorService:
-    return AcceleratorServiceImpl(accelerator_repository)
+    return AcceleratorServiceImpl(accelerator_repository, user_repository)
 
 def get_message_service(
     service_repository: MessageRepository = Depends(get_message_repository),

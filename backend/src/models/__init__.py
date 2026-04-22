@@ -1,6 +1,6 @@
 from .user import User
-from .accelerator import Accelerator, accelerator_curator
-from .curator import Curator
+from .accelerator import Accelerator, accelerator_supervisor
+from .supervisor import Supervisor
 from .project import Project, ProjectMember
 from .message import Message
 from .event import Event
@@ -8,8 +8,8 @@ from .event import Event
 __all__ = [
     'User',
     'Accelerator',
-    'accelerator_curator',
-    'Curator', 
+    'accelerator_supervisor',
+    'Supervisor', 
     'Project',
     'ProjectMember',
     'Message',

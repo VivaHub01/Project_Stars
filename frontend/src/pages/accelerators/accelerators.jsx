@@ -9,6 +9,7 @@ const Accelerators = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
   const [editingAccelerator, setEditingAccelerator] = useState(null);
   const [newAccelerator, setNewAccelerator] = useState({
@@ -19,6 +20,7 @@ const Accelerators = () => {
     photo: null,
     photoPreview: null
   });
+  const [showInactive, setShowInactive] = useState(false);
   
   const navigate = useNavigate();
   const { isSuperAdmin, isLoading: roleLoading } = useRoleCheck();
@@ -28,30 +30,37 @@ const Accelerators = () => {
     if (!roleLoading) {
       fetchAccelerators();
     }
-  }, [searchTerm, roleLoading]);
+  }, [searchTerm, roleLoading, showInactive]);
 
   const fetchAccelerators = async () => {
     try {
       setIsLoading(true);
-      const activeOnly = !canManageAccelerators;
-      const data = await acceleratorsAPI.searchAccelerators(searchTerm || null, 0, 100, activeOnly);
+      
+      let isActive = null;
+      if (!canManageAccelerators) {
+        isActive = true;
+      } else if (showInactive === false) {
+        isActive = true;
+      } else {
+        isActive = null;
+      }
+      
+      const data = await acceleratorsAPI.searchAccelerators(searchTerm || null, 0, 100, isActive);
       
       const acceleratorsWithImages = await Promise.all(
         data.map(async (accelerator) => {
           let photoUrl = null;
-          
           try {
-            if (accelerator.photo_path || accelerator.id) {
-              photoUrl = await acceleratorsAPI.loadAcceleratorPhotoWithCache(accelerator.id);
-            }
+            photoUrl = await acceleratorsAPI.loadAcceleratorPhotoWithCache(
+              accelerator.region, 
+              accelerator.abbreviation, 
+              accelerator.university, 
+              accelerator.local_id
+            );
           } catch (err) {
             console.error('Error loading image:', err);
           }
-          
-          return {
-            ...accelerator,
-            photoUrl
-          };
+          return { ...accelerator, photoUrl };
         })
       );
       
@@ -65,29 +74,46 @@ const Accelerators = () => {
     }
   };
 
-  const handleDelete = async (acceleratorId) => {
+  const handleDelete = async (accelerator) => {
     if (!window.confirm('Are you sure you want to delete this accelerator?')) return;
     
     try {
-      await acceleratorsAPI.deleteAccelerator(acceleratorId);
-      acceleratorsAPI.clearPhotoCache(acceleratorId);
-      setAccelerators(prev => prev.filter(acc => acc.id !== acceleratorId));
+      await acceleratorsAPI.deleteAcceleratorBySlugAndLocalId(
+        accelerator.region, 
+        accelerator.abbreviation, 
+        accelerator.university, 
+        accelerator.local_id
+      );
+      acceleratorsAPI.clearPhotoCache(accelerator.region, accelerator.abbreviation, accelerator.university, accelerator.local_id);
+      setSuccess('Accelerator deleted successfully!');
+      setTimeout(() => setSuccess(null), 3000);
+      await fetchAccelerators();
     } catch (err) {
       console.error('Error deleting accelerator:', err);
       setError('Failed to delete accelerator');
     }
   };
 
-  const handleToggleStatus = async (acceleratorId) => {
+  const handleToggleStatus = async (accelerator) => {
     try {
-      const updatedAccelerator = await acceleratorsAPI.toggleAcceleratorStatus(acceleratorId);
+      const updatedAccelerator = await acceleratorsAPI.toggleAcceleratorStatusBySlugAndLocalId(
+        accelerator.region, 
+        accelerator.abbreviation, 
+        accelerator.university, 
+        accelerator.local_id
+      );
       setAccelerators(prev => 
         prev.map(acc => 
-          acc.id === acceleratorId
+          acc.local_id === accelerator.local_id && 
+          acc.region === accelerator.region && 
+          acc.abbreviation === accelerator.abbreviation && 
+          acc.university === accelerator.university
             ? { ...acc, is_active: updatedAccelerator.is_active } 
             : acc
         )
       );
+      setSuccess(`Accelerator ${updatedAccelerator.is_active ? 'activated' : 'deactivated'} successfully!`);
+      setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       console.error('Error toggling accelerator status:', err);
       setError('Failed to update accelerator status');
@@ -96,7 +122,7 @@ const Accelerators = () => {
 
   const handleAcceleratorClick = (accelerator) => {
     if (editingAccelerator || isCreating) return;
-    navigate(`/accelerator/${accelerator.id}`);
+    navigate(`/accelerator/${accelerator.region}/${accelerator.abbreviation}/${accelerator.university}/${accelerator.local_id}`);
   };
 
   const handleCreateClick = () => {
@@ -152,10 +178,7 @@ const Accelerators = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setNewAccelerator(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setNewAccelerator(prev => ({ ...prev, [name]: value }));
   };
 
   const handleFileUpload = async (e) => {
@@ -163,11 +186,7 @@ const Accelerators = () => {
     if (file) {
       try {
         const dataUrl = await acceleratorsAPI.processAndUploadPhoto(file);
-        setNewAccelerator(prev => ({
-          ...prev,
-          photo: file,
-          photoPreview: dataUrl
-        }));
+        setNewAccelerator(prev => ({ ...prev, photo: file, photoPreview: dataUrl }));
       } catch (err) {
         setError(err.message);
       }
@@ -176,42 +195,41 @@ const Accelerators = () => {
 
   const handleCreateAccelerator = async () => {
     try {
-      // Валидация
-      if (!newAccelerator.abbreviation.trim()) {
-        setError('Abbreviation is required');
-        return;
-      }
-      
-      if (!newAccelerator.university.trim()) {
-        setError('University name is required');
-        return;
-      }
+      if (!newAccelerator.abbreviation.trim()) { setError('Abbreviation is required'); return; }
+      if (!newAccelerator.university.trim()) { setError('University name is required'); return; }
+      if (!newAccelerator.region.trim()) { setError('Region is required'); return; }
 
-      if (!newAccelerator.region.trim()) {
-        setError('Region is required');
-        return;
-      }
-
-      // Формируем данные в соответствии со схемой бэкенда
       const acceleratorData = {
         abbreviation: newAccelerator.abbreviation.trim(),
         university: newAccelerator.university.trim(),
         region: newAccelerator.region.trim(),
         description: newAccelerator.description.trim() || null,
-        is_active: true
+        is_active: false
       };
 
       const createdAccelerator = await acceleratorsAPI.createAccelerator(acceleratorData);
 
       if (newAccelerator.photo) {
-        await acceleratorsAPI.uploadAcceleratorPhoto(createdAccelerator.id, newAccelerator.photo);
-        acceleratorsAPI.clearPhotoCache(createdAccelerator.id);
+        await acceleratorsAPI.uploadAcceleratorPhotoBySlugAndLocalId(
+          createdAccelerator.region, 
+          createdAccelerator.abbreviation, 
+          createdAccelerator.university, 
+          createdAccelerator.local_id, 
+          newAccelerator.photo
+        );
+        acceleratorsAPI.clearPhotoCache(
+          createdAccelerator.region, 
+          createdAccelerator.abbreviation, 
+          createdAccelerator.university, 
+          createdAccelerator.local_id
+        );
       }
 
+      setSuccess('Accelerator created successfully!');
+      setTimeout(() => setSuccess(null), 3000);
       await fetchAccelerators();
       setIsCreating(false);
       setError(null);
-      
     } catch (err) {
       console.error('Error creating accelerator:', err);
       setError(err.response?.data?.detail || 'Failed to create accelerator');
@@ -220,23 +238,10 @@ const Accelerators = () => {
 
   const handleUpdateAccelerator = async () => {
     try {
-      // Валидация
-      if (!newAccelerator.abbreviation.trim()) {
-        setError('Abbreviation is required');
-        return;
-      }
-      
-      if (!newAccelerator.university.trim()) {
-        setError('University name is required');
-        return;
-      }
+      if (!newAccelerator.abbreviation.trim()) { setError('Abbreviation is required'); return; }
+      if (!newAccelerator.university.trim()) { setError('University name is required'); return; }
+      if (!newAccelerator.region.trim()) { setError('Region is required'); return; }
 
-      if (!newAccelerator.region.trim()) {
-        setError('Region is required');
-        return;
-      }
-
-      // Формируем данные в соответствии со схемой бэкенда
       const acceleratorData = {
         abbreviation: newAccelerator.abbreviation.trim(),
         university: newAccelerator.university.trim(),
@@ -244,17 +249,35 @@ const Accelerators = () => {
         description: newAccelerator.description.trim() || null
       };
 
-      await acceleratorsAPI.updateAccelerator(editingAccelerator.id, acceleratorData);
+      await acceleratorsAPI.updateAcceleratorBySlugAndLocalId(
+        editingAccelerator.region,
+        editingAccelerator.abbreviation,
+        editingAccelerator.university,
+        editingAccelerator.local_id,
+        acceleratorData
+      );
 
       if (newAccelerator.photo) {
-        await acceleratorsAPI.uploadAcceleratorPhoto(editingAccelerator.id, newAccelerator.photo);
-        acceleratorsAPI.clearPhotoCache(editingAccelerator.id);
+        await acceleratorsAPI.uploadAcceleratorPhotoBySlugAndLocalId(
+          editingAccelerator.region,
+          editingAccelerator.abbreviation,
+          editingAccelerator.university,
+          editingAccelerator.local_id,
+          newAccelerator.photo
+        );
+        acceleratorsAPI.clearPhotoCache(
+          editingAccelerator.region,
+          editingAccelerator.abbreviation,
+          editingAccelerator.university,
+          editingAccelerator.local_id
+        );
       }
 
+      setSuccess('Accelerator updated successfully!');
+      setTimeout(() => setSuccess(null), 3000);
       await fetchAccelerators();
       setEditingAccelerator(null);
       setError(null);
-      
     } catch (err) {
       console.error('Error updating accelerator:', err);
       setError(err.response?.data?.detail || 'Failed to update accelerator');
@@ -284,6 +307,26 @@ const Accelerators = () => {
           />
         </div>
       </div>
+
+      {canManageAccelerators && (
+        <div className="accelerators-filter">
+          <label className="filter-checkbox">
+            <input 
+              type="checkbox" 
+              checked={showInactive} 
+              onChange={(e) => setShowInactive(e.target.checked)} 
+            />
+            <span>Show all accelerators (including inactive)</span>
+          </label>
+        </div>
+      )}
+
+      {success && (
+        <div className="profile-success-message">
+          <span className="material-icons-sharp">check_circle</span>
+          <p>{success}</p>
+        </div>
+      )}
 
       {error && (
         <div className="profile-error-message">
@@ -395,12 +438,21 @@ const Accelerators = () => {
             <div className="loading-spinner"></div>
             <p>Loading accelerators...</p>
           </div>
+        ) : accelerators.length === 0 ? (
+          <div className="accelerators-empty">
+            <span className="material-icons-sharp">info</span>
+            <p>No accelerators found</p>
+          </div>
         ) : (
           accelerators.map(accelerator => (
-            editingAccelerator && editingAccelerator.id === accelerator.id ? (
-              <div key={accelerator.id} className="accelerators-card edit-mode">
+            editingAccelerator && 
+            editingAccelerator.local_id === accelerator.local_id &&
+            editingAccelerator.region === accelerator.region &&
+            editingAccelerator.abbreviation === accelerator.abbreviation &&
+            editingAccelerator.university === accelerator.university ? (
+              <div key={`${accelerator.region}-${accelerator.abbreviation}-${accelerator.university}-${accelerator.local_id}`} className="accelerators-card edit-mode">
                 <div className="accelerators-card-image">
-                  <label htmlFor={`photo-upload-edit-${accelerator.id}`} className="accelerators-image-upload-label">
+                  <label htmlFor={`photo-upload-edit-${accelerator.local_id}`} className="accelerators-image-upload-label">
                     {newAccelerator.photoPreview ? (
                       <div className="accelerators-photo-wrapper">
                         <img src={newAccelerator.photoPreview} alt="Preview" />
@@ -422,7 +474,7 @@ const Accelerators = () => {
                     )}
                   </label>
                   <input
-                    id={`photo-upload-edit-${accelerator.id}`}
+                    id={`photo-upload-edit-${accelerator.local_id}`}
                     type="file"
                     accept="image/*"
                     onChange={handleFileUpload}
@@ -481,8 +533,8 @@ const Accelerators = () => {
               </div>
             ) : (
               <div 
-                key={accelerator.id} 
-                className="accelerators-card"
+                key={`${accelerator.region}-${accelerator.abbreviation}-${accelerator.university}-${accelerator.local_id}`} 
+                className={`accelerators-card ${!accelerator.is_active && canManageAccelerators ? 'inactive' : ''}`}
                 onClick={() => handleAcceleratorClick(accelerator)}
               >
                 <div className="accelerators-card-image">
@@ -501,6 +553,12 @@ const Accelerators = () => {
                   <div className="accelerators-image-placeholder" style={{ display: accelerator.photoUrl ? 'none' : 'flex' }}>
                     <span className="material-icons-sharp">business_center</span>
                   </div>
+                  {!accelerator.is_active && canManageAccelerators && (
+                    <div className="accelerators-inactive-overlay">
+                      <span className="material-icons-sharp">visibility_off</span>
+                      <span>Inactive</span>
+                    </div>
+                  )}
                   {canManageAccelerators && (
                     <>
                       <button 
@@ -513,7 +571,7 @@ const Accelerators = () => {
                         className={`accelerators-status-badge ${accelerator.is_active ? 'success' : 'danger'}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleToggleStatus(accelerator.id);
+                          handleToggleStatus(accelerator);
                         }}
                       >
                         {accelerator.is_active ? 'Active' : 'Inactive'}
@@ -522,7 +580,7 @@ const Accelerators = () => {
                         className="accelerators-delete-btn" 
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDelete(accelerator.id);
+                          handleDelete(accelerator);
                         }}
                       >
                         <span className="material-icons-sharp">delete</span>
@@ -532,10 +590,17 @@ const Accelerators = () => {
                 </div>
                 <div className="accelerators-card-content">
                   <div className="accelerators-info">
+                    <div className="accelerators-badge">
+                      <span className="material-icons-sharp">tag</span>
+                      <span>{accelerator.local_id}</span>
+                    </div>
                     <h3 className="accelerators-abbreviation">{accelerator.abbreviation}</h3>
                     <h4 className="accelerators-name">{accelerator.university}</h4>
                     {accelerator.region && (
-                      <p className="accelerators-region">{accelerator.region}</p>
+                      <p className="accelerators-region">
+                        <span className="material-icons-sharp">location_on</span>
+                        {accelerator.region}
+                      </p>
                     )}
                     {accelerator.description && (
                       <p className="accelerators-description">{accelerator.description}</p>

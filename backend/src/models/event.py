@@ -2,7 +2,7 @@ from sqlalchemy import ForeignKey, Text, DateTime, Table, Column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
 from src.core.database import Base
@@ -36,8 +36,8 @@ class Event(Base):
     image_path: Mapped[str] = mapped_column(nullable=True)
 
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
     creator: Mapped["User"] = relationship("User", foreign_keys=[created_by], back_populates="created_events")
     participants: Mapped[list["User"]] = relationship("User", secondary=event_participants, back_populates="registered_events")

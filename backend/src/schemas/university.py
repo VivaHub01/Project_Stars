@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 from datetime import datetime
+import uuid
 
 class AcceleratorBase(BaseModel):
     university: str
@@ -23,7 +24,7 @@ class AcceleratorUpdate(BaseModel):
     is_active: bool | None = None
 
 class AcceleratorResponse(AcceleratorBase):
-    id: int
+    local_id: int
     photo_url: str | None = None
     logo_url: str | None = None
     created_at: datetime
@@ -43,3 +44,19 @@ class AcceleratorPhotoResponse(BaseModel):
 
 class AcceleratorLogoResponse(BaseModel):
     logo_url: str | None = None
+
+class AcceleratorAdminBase(BaseModel):
+    user_id: uuid.UUID
+    accelerator_id: int
+
+class AcceleratorAdminCreate(AcceleratorAdminBase):
+    pass
+
+class AcceleratorAdminResponse(AcceleratorAdminBase):
+    model_config = ConfigDict(from_attributes=True)
+    
+    assigned_at: datetime
+
+class AcceleratorAdminListResponse(BaseModel):
+    accelerator_id: int
+    admins: list[AcceleratorAdminResponse]

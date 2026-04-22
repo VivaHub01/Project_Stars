@@ -15,7 +15,6 @@ import Accelerator from './pages/accelerators/accelerator';
 function App() {
     return (
         <Routes>
-
             <Route element={<Layout />}>
                 <Route path="/" element={<Main />} />
                 <Route path="/login" element={<Login />} />
@@ -30,9 +29,8 @@ function App() {
             <Route element={<AuthLayout />}>
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/accelerators" element={<Accelerators />} />
-                <Route path="/accelerator/:id" element={<Accelerator />} />
+                <Route path="/accelerator/:region/:abbreviation/:university/:localId" element={<Accelerator />} />
             </Route>
-
         </Routes>
     );
 }

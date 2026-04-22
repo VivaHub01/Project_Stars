@@ -1,26 +1,34 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, DateTime, Table, Column, String
 from datetime import datetime, timezone
-import uuid
 
 from src.core.database import Base
 
-accelerator_curator = Table(
-    'accelerator_curator',
+university_supervisor = Table(
+    'university_supervisor',
     Base.metadata,
-    Column('accelerator_id', ForeignKey('accelerators.id'), primary_key=True),
-    Column('curator_id', ForeignKey('curators.user_id'), primary_key=True),
+    Column('university_id', ForeignKey('universities.id'), primary_key=True),
+    Column('supervisor_id', ForeignKey('supervisors.user_id'), primary_key=True),
     Column('university', String, nullable=False),
     Column('region', String, nullable=False)
 )
 
-class Accelerator(Base):
-    __tablename__ = 'accelerators'
+university_admin = Table(
+    'university_admin',
+    Base.metadata,
+    Column('university_id', ForeignKey('universities.id'), primary_key=True),
+    Column('user_id', ForeignKey('users.id'), primary_key=True),
+    Column('assigned_at', DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+)
+
+class University(Base):
+    __tablename__ = 'universities'
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    university: Mapped[str] = mapped_column(nullable=False)
+    name: Mapped[str] = mapped_column(nullable=False)
     abbreviation: Mapped[str] = mapped_column(nullable=False)
-    region: Mapped[str] = mapped_column(nullable=False)
+    country: Mapped[str] = mapped_column(nullable=False)
+    city: Mapped[str] = mapped_column(nullable=False)
     website: Mapped[str] = mapped_column(nullable=True)
     location: Mapped[str] = mapped_column(nullable=True)
     description: Mapped[str] = mapped_column(nullable=True)
@@ -39,14 +47,14 @@ class Accelerator(Base):
         nullable=False
     )
     
-    projects: Mapped[list["Project"]] = relationship(
-        "Project", 
-        back_populates="accelerator", 
-        cascade="all, delete-orphan"
+    supervisors: Mapped[list["Supervisor"]] = relationship(
+        "Supervisor",
+        secondary=university_supervisor,
+        back_populates="universities"
     )
-    
-    curators: Mapped[list["Curator"]] = relationship(
-        "Curator",
-        secondary=accelerator_curator,
-        back_populates="accelerators"
+
+    admins: Mapped[list["User"]] = relationship(
+        "User",
+        secondary=university_admin,
+        back_populates="managed_universities"
     )

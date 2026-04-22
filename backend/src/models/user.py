@@ -31,9 +31,10 @@ class User(Base):
         nullable=False
     )
 
-    curator: Mapped["Curator"] = relationship("Curator", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    supervisor: Mapped["Supervisor"] = relationship("Supervisor", back_populates="user", uselist=False, cascade="all, delete-orphan")
     projects: Mapped[list["Project"]] = relationship("Project", back_populates="owner")
     sent_messages: Mapped[list["Message"]] = relationship("Message", foreign_keys="[Message.sender_id]", back_populates="sender")
     received_messages: Mapped[list["Message"]] = relationship("Message", foreign_keys="[Message.recipient_id]", back_populates="recipient")
     registered_events: Mapped[list["Event"]] = relationship("Event", secondary="event_participants", back_populates="participants")
     created_events: Mapped[list["Event"]] = relationship("Event", foreign_keys="Event.created_by", back_populates="creator")
+    managed_universities: Mapped[list["University"]] = relationship("University", secondary="university_admin", back_populates="admins")

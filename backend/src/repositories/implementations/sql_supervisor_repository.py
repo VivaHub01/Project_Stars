@@ -3,26 +3,26 @@ from sqlalchemy import select, update
 from typing import Optional, List
 import uuid
 
-from src.models.curator import Curator
-from src.repositories.abstract.curator_repository import CuratorRepository
+from backend.src.models.supervisor import Supervisor
+from backend.src.repositories.abstract.supervisor_repository import SupervisorRepository
 
-class SQLCuratorRepository(CuratorRepository):
+class SQLCuratorRepository(SupervisorRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def get_curator_by_user_id(self, user_id: uuid.UUID) -> Optional[Curator]:
+    async def get_curator_by_user_id(self, user_id: uuid.UUID) -> Optional[Supervisor]:
         result = await self._session.execute(
-            select(Curator).filter(Curator.user_id == user_id)
+            select(Supervisor).filter(Supervisor.user_id == user_id)
         )
         return result.scalars().first()
 
-    async def update_curator(self, user_id: uuid.UUID, update_data: dict) -> Optional[Curator]:
+    async def update_curator(self, user_id: uuid.UUID, update_data: dict) -> Optional[Supervisor]:
         update_data = {k: v for k, v in update_data.items() if v is not None}
         
         if not update_data:
             return await self.get_curator_by_user_id(user_id)
             
-        stmt = update(Curator).where(Curator.user_id == user_id).values(**update_data)
+        stmt = update(Supervisor).where(Supervisor.user_id == user_id).values(**update_data)
         await self._session.execute(stmt)
         await self._session.commit()
         

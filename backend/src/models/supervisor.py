@@ -6,8 +6,8 @@ import uuid
 from src.core.database import Base
 
 
-class Curator(Base):
-    __tablename__ = "curators"
+class Supervisor(Base):
+    __tablename__ = "supervisors"
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True, nullable=False)
     is_active: Mapped[bool] = mapped_column(default=True)
@@ -23,9 +23,9 @@ class Curator(Base):
         nullable=False
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="curator")
-    accelerators: Mapped[list["Accelerator"]] = relationship(
-        "Accelerator",
-        secondary="accelerator_curator",
-        back_populates="curators"
+    user: Mapped["User"] = relationship("User", back_populates="supervisor")
+    universities: Mapped[list["University"]] = relationship(
+        "University",
+        secondary="university_supervisor",
+        back_populates="supervisors"
     )

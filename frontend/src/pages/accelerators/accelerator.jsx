@@ -6,7 +6,7 @@ import ImageRectCropper from '../../components/common/ImageRectCropper';
 import '../../styles/pages/accelerators/accelerator.css';
 
 const Accelerator = () => {
-  const { id } = useParams();
+  const { region, abbreviation, university, localId } = useParams();
   const navigate = useNavigate();
   const [accelerator, setAccelerator] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,8 +16,6 @@ const Accelerator = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({});
   const [saveLoading, setSaveLoading] = useState(false);
-  
-  // Cropper states
   const [showCropper, setShowCropper] = useState(false);
   const [tempImage, setTempImage] = useState(null);
   const [cropperLoading, setCropperLoading] = useState(false);
@@ -26,19 +24,19 @@ const Accelerator = () => {
   const canEdit = isAdmin || isSuperAdmin;
 
   useEffect(() => {
-    if (id) {
+    if (region && abbreviation && university && localId) {
       fetchAccelerator();
     }
-  }, [id]);
+  }, [region, abbreviation, university, localId]);
 
   const fetchAccelerator = async () => {
     try {
       setLoading(true);
-      const data = await acceleratorsAPI.getAccelerator(id);
+      const data = await acceleratorsAPI.getAcceleratorBySlugAndLocalId(region, abbreviation, university, parseInt(localId));
       setAccelerator(data);
       setEditData(data);
       
-      const photo = await acceleratorsAPI.loadAcceleratorPhotoWithCache(id);
+      const photo = await acceleratorsAPI.loadAcceleratorPhotoWithCache(region, abbreviation, university, parseInt(localId));
       setPhotoUrl(photo);
     } catch (err) {
       console.error('Error fetching accelerator:', err);
@@ -53,7 +51,7 @@ const Accelerator = () => {
       state: { 
         programType,
         accelerator: accelerator?.university,
-        acceleratorId: accelerator?.id
+        acceleratorId: accelerator?.local_id
       }
     });
   };
@@ -73,14 +71,15 @@ const Accelerator = () => {
       setSaveLoading(true);
       setError(null);
       
-      const updatedAccelerator = await acceleratorsAPI.updateAccelerator(id, editData);
+      const updatedAccelerator = await acceleratorsAPI.updateAcceleratorBySlugAndLocalId(
+        region, abbreviation, university, parseInt(localId), editData
+      );
       setAccelerator(updatedAccelerator);
       
       setSuccess('Accelerator updated successfully!');
       setTimeout(() => setSuccess(null), 3000);
       
       setIsEditing(false);
-      
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to save accelerator data');
       console.error('Error saving accelerator:', err);
@@ -93,6 +92,13 @@ const Accelerator = () => {
     setEditData(prev => ({
       ...prev,
       [field]: value
+    }));
+  };
+
+  const handleStatusChange = () => {
+    setEditData(prev => ({
+      ...prev,
+      is_active: !prev.is_active
     }));
   };
 
@@ -116,9 +122,11 @@ const Accelerator = () => {
     try {
       setCropperLoading(true);
       
-      await acceleratorsAPI.uploadAcceleratorPhoto(id, croppedImage);
-      acceleratorsAPI.clearPhotoCache(id);
-      const newPhotoUrl = await acceleratorsAPI.loadAcceleratorPhotoWithCache(id, true);
+      await acceleratorsAPI.uploadAcceleratorPhotoBySlugAndLocalId(
+        region, abbreviation, university, parseInt(localId), croppedImage
+      );
+      acceleratorsAPI.clearPhotoCache(region, abbreviation, university, parseInt(localId));
+      const newPhotoUrl = await acceleratorsAPI.loadAcceleratorPhotoWithCache(region, abbreviation, university, parseInt(localId), true);
       setPhotoUrl(newPhotoUrl);
       
       setSuccess('Photo uploaded successfully!');
@@ -139,7 +147,6 @@ const Accelerator = () => {
     setTempImage(null);
   };
 
-  // Cleanup blob URL
   useEffect(() => {
     return () => {
       if (photoUrl && photoUrl.startsWith('blob:')) {
@@ -393,9 +400,22 @@ const Accelerator = () => {
         
         <div className="accelerator-status">
           <strong>Status:</strong>
-          <span className={`status-badge ${accelerator.is_active ? 'active' : 'inactive'}`}>
-            {accelerator.is_active ? 'Active' : 'Inactive'}
-          </span>
+          {isEditing ? (
+            <button 
+              className={`status-toggle-btn ${editData.is_active ? 'active' : 'inactive'}`}
+              onClick={handleStatusChange}
+              type="button"
+            >
+              <span className="material-icons-sharp">
+                {editData.is_active ? 'toggle_on' : 'toggle_off'}
+              </span>
+              {editData.is_active ? 'Active' : 'Inactive'}
+            </button>
+          ) : (
+            <span className={`status-badge ${accelerator.is_active ? 'active' : 'inactive'}`}>
+              {accelerator.is_active ? 'Active' : 'Inactive'}
+            </span>
+          )}
         </div>
       </div>
       

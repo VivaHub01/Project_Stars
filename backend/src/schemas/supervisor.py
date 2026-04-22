@@ -2,31 +2,31 @@ from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 import uuid
 
-class CuratorBase(BaseModel):
+class SupervisorBase(BaseModel):
     is_active: bool = True
 
-class CuratorCreate(CuratorBase):
+class SupervisorCreate(SupervisorBase):
     user_id: uuid.UUID
 
-class CuratorResponse(CuratorBase):
+class SupervisorResponse(SupervisorBase):
     model_config = ConfigDict(from_attributes=True)
     
     user_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
 
-class CuratorRequestBase(BaseModel):
+class SupervisorRequestBase(BaseModel):
     university: str
     region: str
     motivation: str | None = None
 
-class CuratorRequestCreate(CuratorRequestBase):
+class SupervisorRequestCreate(SupervisorRequestBase):
     pass
 
-class CuratorRequestUpdate(BaseModel):
+class SupervisorRequestUpdate(BaseModel):
     status: str
 
-class CuratorRequestResponse(CuratorRequestBase):
+class SupervisorRequestResponse(SupervisorRequestBase):
     model_config = ConfigDict(from_attributes=True)
     
     id: int
@@ -36,15 +36,15 @@ class CuratorRequestResponse(CuratorRequestBase):
     reviewed_at: datetime | None = None
     reviewed_by: uuid.UUID | None = None
 
-class CuratorRequestFilter(BaseModel):
+class SupervisorRequestFilter(BaseModel):
     status: str | None = None
     user_id: uuid.UUID | None = None
     university: str | None = None
     region: str | None = None
 
-class CuratorStatsResponse(BaseModel):
-    total_curators: int
-    active_curators: int
+class SupervisorStatsResponse(BaseModel):
+    total_supervisors: int
+    active_supervisors: int
     pending_requests: int
     approved_requests: int
     rejected_requests: int
