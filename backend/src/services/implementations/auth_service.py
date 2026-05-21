@@ -34,11 +34,13 @@ class AuthServiceImpl(AuthService):
 
         hashed_password = self._security_service.get_password_hash(user_create.password)
         
+        disabled = False if settings.MODE == 'DEV' else True
+
         user_data = {
             "email": user_create.email,
             "hashed_password": hashed_password,
             "role": user_create.role.value,
-            "disabled": True,
+            "disabled": disabled,
             "name": None,
             "surname": None,
             "patronymic": None,
@@ -48,11 +50,17 @@ class AuthServiceImpl(AuthService):
         
         user = await self._user_repository.create(user_data)
         
-        verification_token = self._security_service.create_verification_token(
-            {"user_id": str(user.id)},
-            timedelta(hours=settings.VERIFICATION_TOKEN_EXPIRE_HOURS)
-        )
-        await self._email_service.send_verification_email(user.email, verification_token)
+        if settings.MODE == 'DEV':
+            verification_token = self._security_service.create_verification_token(
+                {"user_id": str(user.id)},
+                timedelta(hours=settings.VERIFICATION_TOKEN_EXPIRE_HOURS)
+            )
+        else:
+            verification_token = self._security_service.create_verification_token(
+                {"user_id": str(user.id)},
+                timedelta(hours=settings.VERIFICATION_TOKEN_EXPIRE_HOURS)
+            )
+            await self._email_service.send_verification_email(user.email, verification_token)
         
         return UserResponse.model_validate(user)
 

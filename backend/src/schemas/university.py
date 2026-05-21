@@ -1,62 +1,73 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, HttpUrl
 from datetime import datetime
-import uuid
+from typing import List
 
-class AcceleratorBase(BaseModel):
-    university: str
+from src.schemas.user import UserResponse
+from src.schemas.supervisor import SupervisorResponse
+
+
+class UniversityBase(BaseModel):
+    name: str
     abbreviation: str
     region: str
-    website: str | None = None
+    city: str
+    website: HttpUrl | None = None
     location: str | None = None
     description: str | None = None
     is_active: bool = False
 
-class AcceleratorCreate(AcceleratorBase):
+
+class UniversityCreate(UniversityBase):
     pass
 
-class AcceleratorUpdate(BaseModel):
-    university: str | None = None
+
+class UniversityUpdate(BaseModel):
+    name: str | None = None
     abbreviation: str | None = None
     region: str | None = None
-    website: str | None = None
+    city: str | None = None
+    website: HttpUrl | None = None
     location: str | None = None
     description: str | None = None
     is_active: bool | None = None
 
-class AcceleratorResponse(AcceleratorBase):
-    local_id: int
+
+class UniversityResponse(UniversityBase):
+    slug: str
     photo_url: str | None = None
     logo_url: str | None = None
     created_at: datetime
     updated_at: datetime
+    supervisors_count: int = 0
+    admins_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 
-class AcceleratorSearchFilter(BaseModel):
+
+class UniversitySearchFilter(BaseModel):
     search: str | None = None
     region: str | None = None
     university: str | None = None
     abbreviation: str | None = None
     is_active: bool = True
 
-class AcceleratorPhotoResponse(BaseModel):
+
+class UniversityPhotoResponse(BaseModel):
     photo_url: str | None = None
 
-class AcceleratorLogoResponse(BaseModel):
+
+class UniversityLogoResponse(BaseModel):
     logo_url: str | None = None
 
-class AcceleratorAdminBase(BaseModel):
-    user_id: uuid.UUID
-    accelerator_id: int
 
-class AcceleratorAdminCreate(AcceleratorAdminBase):
-    pass
+class UniversityDetailResponse(UniversityResponse):
+    supervisors: List[SupervisorResponse] = []
+    admins: List[UserResponse] = []
 
-class AcceleratorAdminResponse(AcceleratorAdminBase):
-    model_config = ConfigDict(from_attributes=True)
-    
-    assigned_at: datetime
 
-class AcceleratorAdminListResponse(BaseModel):
-    accelerator_id: int
-    admins: list[AcceleratorAdminResponse]
+class UniversityAdminDetailResponse(UniversityResponse):
+    admins: List[UserResponse] = []
+
+
+class UniversitySupervisorDetailResponse(UniversityResponse):
+    supervisors: List[SupervisorResponse] = []

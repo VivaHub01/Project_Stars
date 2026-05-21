@@ -1,67 +1,37 @@
 from abc import ABC, abstractmethod
-from typing import Optional, List
 import uuid
-
-from src.schemas.message import MessageResponse, MessageCreate, MessageUpdate, MessageStatus, MessageType
-
+from src.schemas.message import MessageResponse, MessageListResponse, MessageCreate
 
 class MessageService(ABC):
     @abstractmethod
-    async def get_message(self, message_id: uuid.UUID) -> Optional[MessageResponse]:
+    async def send_application_submitted(self, recipient_id: uuid.UUID, application_id: int, applicant_name: str, university_id: int = None,
+                                        accelerator_id: int = None, message_body: str = None):
+        pass
+    
+    @abstractmethod
+    async def send_application_reviewed(self, recipient_id: uuid.UUID, application_id: int, status: str, comment: str = None):
+        pass
+    
+    @abstractmethod
+    async def send_message(self, sender_id: uuid.UUID, data: MessageCreate) -> MessageResponse:
+        pass
+    
+    @abstractmethod
+    async def update_application_message_type(self, application_id: int, new_type: str):
         pass
 
     @abstractmethod
-    async def get_messages_by_recipient(self, recipient_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[MessageResponse]:
+    async def get_user_messages(self, user_id: uuid.UUID, skip: int = 0, limit: int = 50) -> MessageListResponse:
         pass
-
+    
     @abstractmethod
-    async def get_messages_by_sender(self, sender_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[MessageResponse]:
+    async def get_unread_count(self, user_id: uuid.UUID) -> int:
         pass
-
+    
     @abstractmethod
-    async def create_message(self, message_data: MessageCreate, sender_id: Optional[uuid.UUID] = None) -> MessageResponse:
+    async def mark_as_read(self, message_id: uuid.UUID) -> bool:
         pass
-
+    
     @abstractmethod
-    async def update_message(self, message_id: uuid.UUID, message_update: MessageUpdate) -> Optional[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def delete_message(self, message_id: uuid.UUID) -> bool:
-        pass
-
-    @abstractmethod
-    async def update_message_status(self, message_id: uuid.UUID, status: MessageStatus) -> Optional[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def mark_message_as_read(self, message_id: uuid.UUID) -> Optional[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def get_unread_count(self, recipient_id: uuid.UUID) -> int:
-        pass
-
-    @abstractmethod
-    async def mark_all_as_read(self, recipient_id: uuid.UUID) -> int:
-        pass
-
-    @abstractmethod
-    async def search_messages(self, recipient_id: uuid.UUID, search_term: str, skip: int = 0, limit: int = 100) -> List[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def get_messages_by_type(self, message_type: MessageType, skip: int = 0, limit: int = 100) -> List[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def get_messages_by_related_entity(self, entity_type: str, entity_id: str, skip: int = 0, limit: int = 100) -> List[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def create_broadcast_message(self, message_data: MessageCreate, sender_id: uuid.UUID) -> List[MessageResponse]:
-        pass
-
-    @abstractmethod
-    async def cleanup_old_messages(self, days_old: int = 30) -> int:
+    async def mark_all_as_read(self, user_id: uuid.UUID) -> bool:
         pass

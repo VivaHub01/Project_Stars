@@ -9,9 +9,39 @@ export const usersAPI = {
         return response.data;
     },
 
+    // Поиск пользователей (своя роль и ниже)
+    searchUsers: async (query) => {
+        const response = await api.get('/users/search', {
+            params: { q: query }
+        });
+        return response.data;
+    },
+
+    // Поиск пользователей (роль выше)
+    searchUsersUp: async (query) => {
+        const response = await api.get('/users/search/up', {
+            params: { q: query }
+        });
+        return response.data;
+    },
+    
+    // Поиск только пользователей с ролью user
+    searchUsersOnly: async (query) => {
+        const response = await api.get('/users/search/user-only', {
+            params: { q: query }
+        });
+        return response.data;
+    },
+
     // Получение профиля текущего пользователя
     getCurrentUser: async () => {
         const response = await api.get('/users/me');
+        return response.data;
+    },
+
+    // Получение пользователя по ID
+    getUser: async (userId) => {
+        const response = await api.get(`/users/${userId}`);
         return response.data;
     },
 
@@ -49,10 +79,8 @@ export const usersAPI = {
             return URL.createObjectURL(response.data);
         } catch (error) {
             if (error.response?.status === 404) {
-                // Фото не найдено - это не ошибка, просто возвращаем null
                 return null;
             }
-            // Другие ошибки логируем
             console.error('Error loading photo blob:', error);
             throw error;
         }
@@ -87,7 +115,7 @@ export const usersAPI = {
     // Вспомогательная функция для валидации изображения
     validateImage: (file) => {
         const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
-        const maxSize = 5 * 1024 * 1024; // 5MB
+        const maxSize = 5 * 1024 * 1024;
 
         if (!file) {
             return { valid: false, error: 'No file selected' };
@@ -121,23 +149,18 @@ export const usersAPI = {
     loadUserPhotoWithCache: async (userId = 'me', forceReload = false) => {
         const cacheKey = `photo_${userId}`;
         
-        // Если есть в кэше и не требуется принудительная перезагрузка
         if (!forceReload && usersAPI.photoCache.has(cacheKey)) {
             const cachedUrl = usersAPI.photoCache.get(cacheKey);
-            // Проверяем, не истек ли URL (не revoked)
             try {
-                // Пытаемся загрузить маленький тестовый fetch для проверки
                 const response = await fetch(cachedUrl, { method: 'HEAD' });
                 if (response.ok) {
                     return cachedUrl;
                 }
             } catch {
-                // URL невалиден, удаляем из кэша
                 usersAPI.photoCache.delete(cacheKey);
             }
         }
 
-        // Загружаем новое фото
         let photoUrl;
         if (userId === 'me') {
             photoUrl = await usersAPI.getCurrentUserPhotoBlob();
@@ -145,7 +168,6 @@ export const usersAPI = {
             photoUrl = await usersAPI.getUserPhotoBlob(userId);
         }
 
-        // Сохраняем в кэш
         if (photoUrl) {
             usersAPI.photoCache.set(cacheKey, photoUrl);
         }
@@ -163,7 +185,6 @@ export const usersAPI = {
             }
             usersAPI.photoCache.delete(cacheKey);
         } else {
-            // Очищаем весь кэш
             usersAPI.photoCache.forEach((url, key) => {
                 if (url && url.startsWith('blob:')) {
                     URL.revokeObjectURL(url);
@@ -173,24 +194,7 @@ export const usersAPI = {
         }
     },
 
-    // Загрузка и обработка фото (объединяет валидацию, конвертацию и загрузку)
-    processAndUploadPhoto: async (file) => {
-        // Валидация
-        const validation = usersAPI.validateImage(file);
-        if (!validation.valid) {
-            throw new Error(validation.error);
-        }
-
-        // Конвертируем в data URL (если нужно для превью)
-        const dataUrl = await usersAPI.fileToDataUrl(file);
-        
-        // Здесь можно добавить дополнительную обработку, например, сжатие
-        // const compressedFile = await usersAPI.compressImage(file);
-        
-        return dataUrl;
-    },
-
-    // Проверка прав доступа (вспомогательные функции)
+    // Проверка прав доступа
     canAccessAdmin: () => {
         const token = localStorage.getItem('access_token');
         if (!token) return false;
@@ -215,7 +219,6 @@ export const usersAPI = {
         }
     },
 
-    // Получение информации о текущем пользователе из токена
     getUserFromToken: () => {
         const token = localStorage.getItem('access_token');
         if (!token) return null;

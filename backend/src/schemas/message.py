@@ -1,51 +1,34 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
+from typing import Optional
 from datetime import datetime
-from enum import Enum
 import uuid
+from src.models.message import MessageType, MessageStatus
 
-class MessageType(str, Enum):
-    REQUEST = "request"
-    DIRECT = "direct"
-    BROADCAST = "broadcast"
-    NOTIFICATION = "notification"
-    ANNOUNCEMENT = "announcement"
-    PROJECT_UPDATE = "project_update"
-    SYSTEM_ALERT = "system_alert"
-
-class MessageStatus(str, Enum):
-    PENDING = "pending"
-    SENT = "sent"
-    DELIVERED = "delivered"
-    READ = "read"
-    FAILED = "failed"
-    ARCHIVED = "archived"
-
-class MessageBase(BaseModel):
+class MessageCreate(BaseModel):
     title: str
-    message: str
+    body: str
     message_type: MessageType = MessageType.DIRECT
-    status: MessageStatus = MessageStatus.PENDING
-    recipient_id: uuid.UUID | None = None
-    related_entity_id: str | None = None
-    related_entity_type: str | None = None
+    recipient_id: uuid.UUID
+    related_entity_type: Optional[str] = None
+    related_entity_id: Optional[int] = None
 
-class MessageCreate(MessageBase):
-    pass
-
-class MessageUpdate(MessageBase):
-    status: MessageStatus | None = None
-
-class MessageResponse(MessageBase):
-    model_config = ConfigDict(from_attributes=True)
-
+class MessageResponse(BaseModel):
     id: uuid.UUID
-    sender_id: uuid.UUID | None = None
+    title: str
+    body: str
+    message_type: MessageType
     status: MessageStatus
+    sender_id: Optional[uuid.UUID] = None
+    recipient_id: uuid.UUID
+    related_entity_type: Optional[str] = None
+    related_entity_id: Optional[int] = None
+    university_slug: Optional[str] = None
+    accelerator_slug: Optional[str] = None
     created_at: datetime
+    
+    class Config:
+        from_attributes = True
 
-class MessageStatsResponse(BaseModel):
-    total_messages: int
+class MessageListResponse(BaseModel):
+    messages: list[MessageResponse]
     unread_count: int
-    sent_count: int
-    received_count: int
-    by_type: dict[MessageType, int]

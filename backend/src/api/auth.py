@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from src.schemas.user import UserCreate, UserResponse
-from src.schemas.auth import Token, PasswordResetRequest, PasswordResetConfirm, EmailVerificationRequest
+from src.schemas.auth import Token, PasswordResetRequest, PasswordResetConfirm, EmailVerificationRequest, RefreshTokenRequest
 from src.services.abstract.auth_service import AuthService
 from src.dependencies.services import get_auth_service
 
@@ -37,10 +37,10 @@ async def verify_email(
 
 @auth_router.post("/refresh-token", response_model=Token)
 async def refresh_token(
-    refresh_token: str,
+    request: RefreshTokenRequest,
     auth_service: AuthService = Depends(get_auth_service)
 ):
-    return await auth_service.refresh_token(refresh_token)
+    return await auth_service.refresh_token(request.refresh_token)
 
 @auth_router.post("/password-reset")
 async def request_password_reset(

@@ -1,10 +1,13 @@
+import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import useRoleCheck from '../hooks/useRoleCheck';
 import { useAuth } from '../hooks/useAuth';
+import messagesAPI from '../api/messages';
 import logo from '../../images/logo.png';
 import '../styles/components/Sidebar.css';
 
 const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
+    const [unreadCount, setUnreadCount] = useState(0);
     const {
         isSuperAdmin,
         isAdmin,
@@ -15,6 +18,29 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
     } = useRoleCheck();
     
     const { logout } = useAuth();
+
+    const fetchUnreadCount = async () => {
+        try {
+            const data = await messagesAPI.getUnreadCount();
+            setUnreadCount(data.count || 0);
+        } catch (err) {
+            // Игнорируем ошибку
+        }
+    };
+
+    useEffect(() => {
+        fetchUnreadCount();
+        const interval = setInterval(fetchUnreadCount, 60000);
+        
+        // Слушаем событие обновления счетчика
+        const handleUpdate = () => fetchUnreadCount();
+        window.addEventListener('updateUnreadCount', handleUpdate);
+        
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('updateUnreadCount', handleUpdate);
+        };
+    }, []);
 
     const handleLogout = (e) => {
         e.preventDefault();
@@ -36,7 +62,7 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
                     </div>
                 </div>
                 <div className="sidebar">
-                    <p>Loading user permissions...</p>
+                    <p>Loading...</p>
                 </div>
             </aside>
         );
@@ -55,7 +81,7 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
                     </div>
                 </div>
                 <div className="sidebar">
-                    <p>Error loading user permissions</p>
+                    <p>Error loading permissions</p>
                 </div>
             </aside>
         );
@@ -74,7 +100,7 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
             </div>
 
             <div className="sidebar">
-                {(isUser || isSuperVisor ) && (
+                {(isUser || isSuperVisor) && (
                     <>
                         <NavLink to="/applications" end>
                             <span className="material-icons-sharp">assignment</span>
@@ -91,11 +117,13 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
                         <NavLink to="/messages">
                             <span className="material-icons-sharp">mail_outline</span>
                             <h3>Message</h3>
-                            <span className="message-count">26</span>
+                            {unreadCount > 0 && (
+                                <span className="message-count">{unreadCount}</span>
+                            )}
                         </NavLink>
-                        <NavLink to="/accelerators">
-                            <span className="material-icons-sharp">rocket_launch</span>
-                            <h3>Accelerators</h3>
+                        <NavLink to="/universities">
+                            <span className="material-icons-sharp">school</span>
+                            <h3>Universities</h3>
                         </NavLink>
                         <NavLink to="#" onClick={handleLogout} className="logout-link">
                             <span className="material-icons-sharp">logout</span>
@@ -127,7 +155,9 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
                         <NavLink to="/messages">
                             <span className="material-icons-sharp">mail_outline</span>
                             <h3>Message</h3>
-                            <span className="message-count">26</span>
+                            {unreadCount > 0 && (
+                                <span className="message-count">{unreadCount}</span>
+                            )}
                         </NavLink>
                         <NavLink to="/reports">
                             <span className="material-icons-sharp">assessment</span>
@@ -137,9 +167,9 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
                             <span className="material-icons-sharp">settings</span>
                             <h3>Settings</h3>
                         </NavLink>
-                        <NavLink to="/accelerators">
-                            <span className="material-icons-sharp">rocket_launch</span>
-                            <h3>Accelerators</h3>
+                        <NavLink to="/universities">
+                            <span className="material-icons-sharp">account_balance</span>
+                            <h3>Universities</h3>
                         </NavLink>
                         <NavLink to="/logout" onClick={handleLogout} className="logout-link" end>
                             <span className="material-icons-sharp">logout</span>

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, matchPath } from 'react-router-dom';
 import useTheme from '../hooks/useTheme';
 import usersAPI from '../api/users';
+import projectsAPI from '../api/projects';
 import RoleSwitcher from './dev/RoleSwitcher';
 import '../styles/components/Header.css';
 
@@ -9,27 +10,121 @@ const Header = ({ toggleSidebar }) => {
   const { isDarkTheme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
-  const { abbreviation } = useParams();
   const [profile, setProfile] = useState(null);
   const [photoUrl, setPhotoUrl] = useState(null);
   const [loading, setLoading] = useState(true);
   const [photoVersion, setPhotoVersion] = useState(0);
+  const [universityName, setUniversityName] = useState('');
+  const [projectName, setProjectName] = useState('');
+
+  useEffect(() => {
+    const match = matchPath('/university/:slug', location.pathname);
+    const adminsMatch = matchPath('/university/:slug/admins', location.pathname);
+    const supervisorsMatch = matchPath('/university/:slug/supervisors', location.pathname);
+    
+    if (match || adminsMatch || supervisorsMatch) {
+      const slug = match?.params?.slug || adminsMatch?.params?.slug || supervisorsMatch?.params?.slug;
+      
+      const loadUniversityName = async () => {
+        try {
+          const { default: universitiesAPI } = await import('../api/universities');
+          const university = await universitiesAPI.getUniversity(slug);
+          if (university) {
+            setUniversityName(university.abbreviation || university.name);
+          }
+        } catch (error) {
+          console.error('Error loading university for header:', error);
+          setUniversityName('');
+        }
+      };
+      loadUniversityName();
+    } else {
+      setUniversityName('');
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const projectMatch = matchPath('/projects/:projectId', location.pathname);
+    const projectStagesMatch = matchPath('/projects/:projectId/stages', location.pathname);
+    
+    if (projectMatch || projectStagesMatch) {
+      const projectId = projectMatch?.params?.projectId || projectStagesMatch?.params?.projectId;
+      
+      const loadProjectName = async () => {
+        try {
+          const project = await projectsAPI.getProject(projectId);
+          if (project) {
+            setProjectName(project.name);
+          }
+        } catch (error) {
+          console.error('Error loading project for header:', error);
+          setProjectName('');
+        }
+      };
+      loadProjectName();
+    } else {
+      setProjectName('');
+    }
+  }, [location.pathname]);
 
   const getPageTitle = () => {
+    const universityMatch = matchPath('/university/:slug', location.pathname);
+    const adminsMatch = matchPath('/university/:slug/admins', location.pathname);
+    const supervisorsMatch = matchPath('/university/:slug/supervisors', location.pathname);
+    const acceleratorMatch = matchPath('/university/:slug/accelerator/:acceleratorSlug', location.pathname);
+    const acceleratorApplyMatch = matchPath('/university/:slug/accelerator/:acceleratorSlug/apply', location.pathname);
+    const acceleratorAppMatch = matchPath('/university/:slug/accelerator/:acceleratorSlug/application', location.pathname);
+    const projectMatch = matchPath('/projects/:projectId', location.pathname);
+    const projectStagesMatch = matchPath('/projects/:projectId/stages', location.pathname);
+
+    if (supervisorsMatch) {
+      return universityName ? `University / ${universityName} / Supervisors` : 'University / Supervisors';
+    }
+
+    if (adminsMatch) {
+      return universityName ? `University / ${universityName} / Admins` : 'University / Admins';
+    }
+
+    if (acceleratorApplyMatch) {
+      return 'Apply to Accelerator';
+    }
+
+    if (acceleratorAppMatch) {
+      return 'Application Form';
+    }
+
+    if (acceleratorMatch) {
+      return 'Accelerator';
+    }
+
+    if (universityMatch) {
+      return universityName ? `University / ${universityName}` : 'University';
+    }
+
+    if (projectStagesMatch) {
+      return projectName ? `Projects / ${projectName} / Stages` : 'Projects / Stages';
+    }
+
+    if (projectMatch) {
+      return projectName ? `Projects / ${projectName}` : 'Projects';
+    }
+
     switch(location.pathname) {
+      case '/':
+        return 'Dashboard';
       case '/profile':
         return 'Profile';
-      case '/accelerators':
-        return 'Accelerators';
+      case '/projects':
+        return 'Projects';
+      case '/universities':
+        return 'Universities';
       case '/messages':
         return 'Messages';
+      case '/settings':
+        return 'Settings';
+      case '/events':
+        return 'Events';
       default:
-        if (location.pathname.startsWith('/accelerator/')) {
-          if (abbreviation) {
-            const decodedAbbreviation = decodeURIComponent(abbreviation);
-            return `Accelerator / ${decodedAbbreviation.toUpperCase()}`;
-          }
-        }
         return 'Dashboard';
     }
   };
@@ -124,7 +219,7 @@ const Header = ({ toggleSidebar }) => {
             </div>
             <div className="profile">
               <div className="info">
-                <p>Loading...</p>
+                <p>Hey, <b>Loading...</b></p>
               </div>
               <div className="profile-photo">
                 <span className="material-icons-sharp">person</span>

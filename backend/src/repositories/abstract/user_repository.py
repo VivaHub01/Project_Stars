@@ -18,6 +18,14 @@ class UserRepository(ABC):
         pass
 
     @abstractmethod
+    async def search(self, query: str, limit: int = 20) -> List[User]:
+        pass
+
+    @abstractmethod
+    async def search_by_role(self, query: str, role: str, limit: int = 20) -> List[User]:
+        pass
+
+    @abstractmethod
     async def create(self, user_data: dict) -> User:
         pass
 
@@ -39,4 +47,8 @@ class UserRepository(ABC):
 
     @abstractmethod
     async def update_photo(self, user_id: uuid.UUID, photo_path: str) -> Optional[User]:
+        pass
+
+    @abstractmethod
+    async def get_photo_path(self, user_id: uuid.UUID) -> Optional[str]:
         pass

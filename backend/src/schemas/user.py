@@ -89,5 +89,16 @@ class UserResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class UserSearchResult(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
+    name: str | None = None
+    surname: str | None = None
+    patronymic: str | None = None
+    role: Role
+    photo_url: str | None = None
+    
+    model_config = ConfigDict(from_attributes=True)
+    
 class ProfilePhotoResponse(BaseModel):
     photo_url: str | None = None

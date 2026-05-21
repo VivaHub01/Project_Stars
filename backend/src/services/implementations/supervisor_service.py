@@ -1,168 +1,111 @@
-# from typing import Optional, List
-# import uuid
-# from fastapi import HTTPException, status
+from typing import List
+from fastapi import HTTPException
 
-# from src.schemas.curator import CuratorResponse, CuratorCreate, CuratorUpdate
-# from src.services.abstract.curator_service import CuratorService
-# from src.repositories.abstract.curator_repository import CuratorRepository
-# from src.repositories.abstract.user_repository import UserRepository
-# from src.repositories.abstract.accelerator_repository import AcceleratorRepository
+from src.schemas.supervisor import SupervisorListResponse
+from src.services.abstract.supervisor_service import SupervisorService
+from src.repositories.abstract.supervisor_repository import SupervisorRepository
+from src.repositories.abstract.university_repository import UniversityRepository
+from src.repositories.abstract.user_repository import UserRepository
 
 
-# class CuratorServiceImpl(CuratorService):
-#     def __init__(
-#         self, 
-#         curator_repository: CuratorRepository,
-#         user_repository: UserRepository,
-#         accelerator_repository: AcceleratorRepository
-#     ):
-#         self._curator_repository = curator_repository
-#         self._user_repository = user_repository
-#         self._accelerator_repository = accelerator_repository
+class SupervisorServiceImpl(SupervisorService):
+    def __init__(
+        self,
+        supervisor_repository: SupervisorRepository,
+        university_repository: UniversityRepository,
+        user_repository: UserRepository
+    ):
+        self._supervisor_repository = supervisor_repository
+        self._university_repository = university_repository
+        self._user_repository = user_repository
 
-#     async def get_curator(self, user_id: uuid.UUID) -> Optional[CuratorResponse]:
-#         curator = await self._curator_repository.get_curator_by_user_id(user_id)
-#         if not curator:
-#             return None
-#         return CuratorResponse.model_validate(curator)
+    async def _get_user_by_email(self, email: str):
+        user = await self._user_repository.get_by_email(email)
+        if not user:
+            raise HTTPException(status_code=404, detail=f"User with email {email} not found")
+        return user
 
-#     async def get_curators(self, skip: int = 0, limit: int = 100) -> List[CuratorResponse]:
-#         curators = await self._curator_repository.get_all_curators(skip, limit)
-#         return [CuratorResponse.model_validate(curator) for curator in curators]
+    async def get_university_supervisors(self, university_slug: str) -> List[SupervisorListResponse]:
+        university = await self._university_repository.get_by_slug(university_slug)
+        if not university:
+            raise HTTPException(status_code=404, detail="University not found")
 
-#     async def create_curator(self, curator_data: CuratorCreate) -> CuratorResponse:
-#         # Проверяем существование пользователя
-#         user = await self._user_repository.get_by_id(curator_data.user_id)
-#         if not user:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="User not found"
-#             )
+        supervisors = await self._supervisor_repository.get_university_supervisors(university.id)
 
-#         # Проверяем, не является ли пользователь уже куратором
-#         existing_curator = await self._curator_repository.get_curator_by_user_id(curator_data.user_id)
-#         if existing_curator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_400_BAD_REQUEST,
-#                 detail="User is already a curator"
-#             )
+        return [
+            SupervisorListResponse(
+                user_id=s.user_id,
+                name=s.user.name if s.user else None,
+                email=s.user.email if s.user else None,
+                is_active=s.is_active
+            )
+            for s in supervisors
+        ]
 
-#         # Создаем куратора
-#         curator_dict = curator_data.model_dump()
-#         curator = await self._curator_repository.create_curator(curator_dict)
-#         return CuratorResponse.model_validate(curator)
-
-#     async def update_curator(self, user_id: uuid.UUID, curator_update: CuratorUpdate) -> Optional[CuratorResponse]:
-#         # Проверяем существование куратора
-#         existing_curator = await self._curator_repository.get_curator_by_user_id(user_id)
-#         if not existing_curator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Curator not found"
-#             )
-
-#         update_data = curator_update.model_dump(exclude_unset=True)
-#         curator = await self._curator_repository.update_curator(user_id, update_data)
-#         return CuratorResponse.model_validate(curator) if curator else None
-
-#     async def delete_curator(self, user_id: uuid.UUID) -> bool:
-#         # Проверяем существование куратора
-#         existing_curator = await self._curator_repository.get_curator_by_user_id(user_id)
-#         if not existing_curator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Curator not found"
-#             )
-
-#         return await self._curator_repository.delete_curator(user_id)
-
-#     async def update_curator_status(self, user_id: uuid.UUID, is_active: bool) -> Optional[CuratorResponse]:
-#         # Проверяем существование куратора
-#         existing_curator = await self._curator_repository.get_curator_by_user_id(user_id)
-#         if not existing_curator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Curator not found"
-#             )
-
-#         curator = await self._curator_repository.update_curator_status(user_id, is_active)
-#         return CuratorResponse.model_validate(curator) if curator else None
-
-#     async def get_active_curators(self) -> List[CuratorResponse]:
-#         curators = await self._curator_repository.get_all_curators()
-#         active_curators = [curator for curator in curators if curator.is_active]
-#         return [CuratorResponse.model_validate(curator) for curator in active_curators]
-
-#     async def get_curators_by_accelerator(self, accelerator_id: int) -> List[CuratorResponse]:
-#         # Проверяем существование акселератора
-#         accelerator = await self._accelerator_repository.get_by_id(accelerator_id)
-#         if not accelerator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Accelerator not found"
-#             )
-
-#         # Получаем всех кураторов и фильтруем по акселератору
-#         all_curators = await self._curator_repository.get_all_curators()
-#         accelerator_curators = [
-#             curator for curator in all_curators 
-#             if any(acc.id == accelerator_id for acc in curator.accelerators)
-#         ]
+    async def add_supervisor_by_email(self, university_slug: str, user_email: str) -> bool:
+        user = await self._get_user_by_email(user_email)
+        user_id = user.id
         
-#         return [CuratorResponse.model_validate(curator) for curator in accelerator_curators]
+        university = await self._university_repository.get_by_slug(university_slug)
+        if not university:
+            raise HTTPException(status_code=404, detail="University not found")
+        
+        is_already = await self._supervisor_repository.is_supervisor_of_university(university.id, user_id)
+        if is_already:
+            raise HTTPException(status_code=400, detail="User is already a supervisor of this university")
+        
+        supervisor = await self._supervisor_repository.get_by_user_id(user_id)
+        if not supervisor:
+            await self._supervisor_repository.create(user_id)
+        
+        await self._user_repository.update(user_id, {'role': 'supervisor'})
+        
+        return await self._supervisor_repository.add_to_university(
+            university.id, user_id, university.name, university.region
+        )
 
-#     async def add_curator_to_accelerator(self, user_id: uuid.UUID, accelerator_id: int, university: str, region: str) -> bool:
-#         # Проверяем существование куратора
-#         curator = await self._curator_repository.get_curator_by_user_id(user_id)
-#         if not curator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Curator not found"
-#             )
+    async def remove_supervisor_by_email(self, university_slug: str, user_email: str) -> bool:
+        user = await self._get_user_by_email(user_email)
+        user_id = user.id
 
-#         # Проверяем существование акселератора
-#         accelerator = await self._accelerator_repository.get_by_id(accelerator_id)
-#         if not accelerator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Accelerator not found"
-#             )
+        university = await self._university_repository.get_by_slug(university_slug)
+        if not university:
+            raise HTTPException(status_code=404, detail="University not found")
 
-#         # Проверяем, не привязан ли уже куратор к этому акселератору
-#         if any(acc.id == accelerator_id for acc in curator.accelerators):
-#             raise HTTPException(
-#                 status_code=status.HTTP_400_BAD_REQUEST,
-#                 detail="Curator is already associated with this accelerator"
-#             )
+        result = await self._supervisor_repository.remove_from_university(university.id, user_id)
 
-#         # Добавляем связь (этот метод нужно будет добавить в репозиторий)
-#         return await self._curator_repository.add_curator_to_accelerator(
-#             user_id, accelerator_id, university, region
-#         )
+        if result:
+            all_supervisors = await self._supervisor_repository.get_university_supervisors(university.id)
+            user_remaining = [s for s in all_supervisors if s.user_id == user_id]
 
-#     async def remove_curator_from_accelerator(self, user_id: uuid.UUID, accelerator_id: int) -> bool:
-#         # Проверяем существование куратора
-#         curator = await self._curator_repository.get_curator_by_user_id(user_id)
-#         if not curator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Curator not found"
-#             )
+            if len(user_remaining) == 0:
+                await self._user_repository.update(user_id, {'role': 'user'})
+                await self._supervisor_repository.delete(user_id)
 
-#         # Проверяем существование акселератора
-#         accelerator = await self._accelerator_repository.get_by_id(accelerator_id)
-#         if not accelerator:
-#             raise HTTPException(
-#                 status_code=status.HTTP_404_NOT_FOUND,
-#                 detail="Accelerator not found"
-#             )
+        return result
 
-#         # Проверяем, привязан ли куратор к этому акселератору
-#         if not any(acc.id == accelerator_id for acc in curator.accelerators):
-#             raise HTTPException(
-#                 status_code=status.HTTP_400_BAD_REQUEST,
-#                 detail="Curator is not associated with this accelerator"
-#             )
+    async def toggle_supervisor_status_by_email(self, university_slug: str, user_email: str) -> dict:
+        user = await self._get_user_by_email(user_email)
+        user_id = user.id
 
-#         # Удаляем связь (этот метод нужно будет добавить в репозиторий)
-#         return await self._curator_repository.remove_curator_from_accelerator(user_id, accelerator_id)
+        university = await self._university_repository.get_by_slug(university_slug)
+        if not university:
+            raise HTTPException(status_code=404, detail="University not found")
+
+        supervisor = await self._supervisor_repository.get_by_user_id(user_id)
+        if not supervisor:
+            raise HTTPException(status_code=404, detail="Supervisor not found")
+
+        is_member = await self._supervisor_repository.is_supervisor_of_university(university.id, user_id)
+        if not is_member:
+            raise HTTPException(status_code=404, detail="Supervisor is not assigned to this university")
+
+        new_status = not supervisor.is_active
+        await self._supervisor_repository.update(user_id, {'is_active': new_status})
+
+        return {
+            "user_id": str(user_id),
+            "user_email": user_email,
+            "is_active": new_status,
+            "message": f"Supervisor {'activated' if new_status else 'deactivated'} successfully"
+        }

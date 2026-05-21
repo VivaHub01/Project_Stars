@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     BACKEND_URL: str = Field(..., env="BACKEND_URL")
 
     USER_UPLOAD_DIR: str = Field(..., env="USER_UPLOAD_DIR")
-    ACCELERATOR_UPLOAD_DIR: str = Field(..., env="ACCELERATOR_UPLOAD_DIR")
+    UNIVERSITY_UPLOAD_DIR: str = Field(..., env="UNIVERSITY_UPLOAD_DIR")
 
     API_PREFIX: str = Field(..., env="API_PREFIX")
 
@@ -63,12 +63,12 @@ class Settings(BaseSettings):
         return f"{self.USER_UPLOAD_DIR}/photos"
     
     @property
-    def ACCELERATOR_PHOTOS_DIR(self) -> str:
-        return f"{self.ACCELERATOR_UPLOAD_DIR}/photos"
+    def UNIVERSITY_PHOTOS_DIR(self) -> str:
+        return f"{self.UNIVERSITY_UPLOAD_DIR}/photos"
 
     @property
-    def ACCELERATOR_LOGOS_DIR(self) -> str:
-        return f"{self.ACCELERATOR_UPLOAD_DIR}/logos"
+    def UNIVERSITY_LOGOS_DIR(self) -> str:
+        return f"{self.UNIVERSITY_UPLOAD_DIR}/logos"
     
     @property
     def ssl_context(self):

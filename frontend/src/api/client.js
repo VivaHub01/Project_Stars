@@ -53,10 +53,13 @@ api.interceptors.response.use(
           }
         );
         
-        localStorage.setItem('access_token', response.data.access_token);
-        localStorage.setItem('refresh_token', response.data.refresh_token);
+        const newAccessToken = response.data.access_token;
+        const newRefreshToken = response.data.refresh_token;
         
-        originalRequest.headers['Authorization'] = `Bearer ${response.data.access_token}`;
+        localStorage.setItem('access_token', newAccessToken);
+        localStorage.setItem('refresh_token', newRefreshToken);
+        
+        originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
         return api(originalRequest);
       } catch (err) {
         localStorage.removeItem('access_token');

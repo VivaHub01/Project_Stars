@@ -12,10 +12,21 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../src'))
 
 from src.core.config import settings
 from src.core.database import Base
+
 from src.models.user import User
-from src.models.supervisor import Supervisor
-from src.models.accelerator import Accelerator, accelerator_admin, accelerator_supervisor
-from src.models.project import Project, ProjectMember
+from src.models.supervisor import Supervisor, university_supervisor
+from src.models.admin import university_admin
+from src.models.university import University
+from src.models.accelerator import Accelerator
+from src.models.application import Application
+from src.models.application_form import ApplicationForm
+from src.models.application_form_questions import ApplicationFormQuestion
+from src.models.application_form_answer import ApplicationFormAnswer
+from src.models.stage import Stage
+from src.models.question import Question
+from src.models.stage_answer import StageAnswer
+from src.models.stage_progress import StageProgress
+from src.models.project import Project, project_team
 from src.models.message import Message
 from src.models.event import Event
 

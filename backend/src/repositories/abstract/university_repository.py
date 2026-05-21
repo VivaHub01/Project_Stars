@@ -1,66 +1,47 @@
 from abc import ABC, abstractmethod
 from typing import Optional, List
-from src.models.accelerator import Accelerator
-from src.models.user import User
 import uuid
 
-class AcceleratorRepository(ABC):
-    @abstractmethod
-    async def get_by_id(self, accelerator_id: int) -> Optional[Accelerator]:
-        pass
+from src.models.university import University
 
-    @abstractmethod
-    async def get_all(self, skip: int = 0, limit: int = 100, is_active: Optional[bool] = None) -> List[Accelerator]:
-        pass
 
+class UniversityRepository(ABC):
     @abstractmethod
-    async def search(self, search_term: str, skip: int = 0, limit: int = 100, is_active: Optional[bool] = None) -> List[Accelerator]:
+    async def get_by_id(self, university_id: int) -> Optional[University]:
         pass
-
+    
     @abstractmethod
-    async def create(self, accelerator_data: dict) -> Accelerator:
+    async def get_by_slug(self, slug: str) -> Optional[University]:
         pass
-
+    
     @abstractmethod
-    async def update(self, accelerator_id: int, update_data: dict) -> Optional[Accelerator]:
+    async def get_all(self, skip: int = 0, limit: int = 100, is_active: Optional[bool] = None) -> List[University]:
         pass
-
+    
     @abstractmethod
-    async def delete(self, accelerator_id: int) -> bool:
+    async def get_by_region(self, region: str, skip: int = 0, limit: int = 100) -> List[University]:
         pass
-
+    
     @abstractmethod
-    async def update_photo(self, accelerator_id: int, photo_path: str) -> Optional[Accelerator]:
+    async def get_by_city(self, city: str, skip: int = 0, limit: int = 100) -> List[University]:
         pass
-
+    
     @abstractmethod
-    async def update_logo(self, accelerator_id: int, logo_path: str) -> Optional[Accelerator]:
+    async def create(self, university_data: dict) -> University:
         pass
-
+    
     @abstractmethod
-    async def get_by_region_abbr_university(self, region: str, abbreviation: str, university: str) -> List[Accelerator]:
+    async def update(self, university_id: int, update_data: dict) -> Optional[University]:
         pass
-
+    
     @abstractmethod
-    async def add_admin(self, accelerator_id: int, user_id: uuid.UUID) -> bool:
+    async def delete(self, university_id: int) -> bool:
         pass
-
+    
     @abstractmethod
-    async def remove_admin(self, accelerator_id: int, user_id: uuid.UUID) -> bool:
+    async def update_photo(self, university_id: int, photo_path: str) -> Optional[University]:
         pass
-
+    
     @abstractmethod
-    async def get_admins(self, accelerator_id: int) -> List[User]:
-        pass
-
-    @abstractmethod
-    async def check_is_admin(self, accelerator_id: int, user_id: uuid.UUID) -> bool:
-        pass
-
-    @abstractmethod
-    async def get_accelerators_by_admin(self, user_id: uuid.UUID) -> List[Accelerator]:
-        pass
-
-    @abstractmethod
-    async def recalculate_local_ids(self, region: str, abbreviation: str, university: str) -> None:
+    async def update_logo(self, university_id: int, logo_path: str) -> Optional[University]:
         pass

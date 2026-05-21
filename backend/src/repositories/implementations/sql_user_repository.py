@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from typing import Optional, List
 import uuid
 from datetime import datetime, timezone
@@ -21,6 +21,35 @@ class SQLUserRepository(UserRepository):
 
     async def get_all(self, skip: int = 0, limit: int = 100) -> List[User]:
         result = await self._session.execute(select(User).offset(skip).limit(limit))
+        return result.scalars().all()
+
+    async def search(self, query: str, limit: int = 20) -> List[User]:
+        query_lower = f"%{query.lower()}%"
+        result = await self._session.execute(
+            select(User).filter(
+                or_(
+                    User.email.ilike(query_lower),
+                    User.name.ilike(query_lower),
+                    User.surname.ilike(query_lower),
+                    User.patronymic.ilike(query_lower)
+                )
+            ).limit(limit)
+        )
+        return result.scalars().all()
+
+    async def search_by_role(self, query: str, role: str, limit: int = 20) -> List[User]:
+        query_lower = f"%{query.lower()}%"
+        result = await self._session.execute(
+            select(User).filter(
+                User.role == role,
+                or_(
+                    User.email.ilike(query_lower),
+                    User.name.ilike(query_lower),
+                    User.surname.ilike(query_lower),
+                    User.patronymic.ilike(query_lower)
+                )
+            ).limit(limit)
+        )
         return result.scalars().all()
 
     async def create(self, user_data: dict) -> User:
@@ -62,3 +91,7 @@ class SQLUserRepository(UserRepository):
 
     async def update_photo(self, user_id: uuid.UUID, photo_path: str) -> Optional[User]:
         return await self.update(user_id, {"photo_path": photo_path})
+
+    async def get_photo_path(self, user_id: uuid.UUID) -> Optional[str]:
+        user = await self.get_by_id(user_id)
+        return user.photo_path if user else None

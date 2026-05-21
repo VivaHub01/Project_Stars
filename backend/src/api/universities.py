@@ -1,183 +1,132 @@
-import os
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
 from fastapi.responses import FileResponse
 from typing import List, Optional
-import uuid
+import os
 
-from src.schemas.accelerator import AcceleratorResponse, AcceleratorCreate, AcceleratorUpdate, AcceleratorPhotoResponse, AcceleratorLogoResponse, AcceleratorAdminListResponse, AcceleratorAdminResponse
-from src.services.abstract.accelerator_service import AcceleratorService
-from src.dependencies.services import get_accelerator_service
-from src.utils.security import get_current_user, allow_admin, allow_superadmin
-from src.core.config import settings
+from src.schemas.university import (
+    UniversityCreate, UniversityUpdate, UniversityResponse, 
+    UniversityDetailResponse, UniversityPhotoResponse, UniversityLogoResponse,
+    UniversityAdminDetailResponse, UniversitySupervisorDetailResponse
+)
+from src.services.abstract.university_service import UniversityService
+from src.dependencies.services import get_university_service
+from src.utils.security import allow_admin, allow_superadmin
+from src.schemas.user import UserResponse
 
-accelerators_router = APIRouter(prefix="/accelerators", tags=["Accelerators"])
+university_router = APIRouter(prefix="/university", tags=["Universities"])
 
-@accelerators_router.get("/", response_model=List[AcceleratorResponse])
-async def get_accelerators(
+@university_router.get("/", response_model=List[UniversityResponse])
+async def get_universities(
     request: Request,
     skip: int = 0,
     limit: int = 100,
-    is_active: Optional[bool] = Query(None),
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
+    is_active: Optional[bool] = None,
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    return await accelerator_service.get_accelerators(
-        skip, limit, is_active, request, 
-        current_user.id, 
-        current_user.role.value
-    )
+    return await university_service.get_universities(skip, limit, is_active, request)
 
-@accelerators_router.get("/search", response_model=List[AcceleratorResponse])
-async def search_accelerators(
+@university_router.get("/region/{region}", response_model=List[UniversityResponse])
+async def get_universities_by_region(
+    region: str,
     request: Request,
-    search_term: str = Query(None),
     skip: int = 0,
     limit: int = 100,
-    is_active: Optional[bool] = Query(None),
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    if not search_term:
-        return await accelerator_service.get_accelerators(
-            skip, limit, is_active, request,
-            current_user.id,
-            current_user.role.value
-        )
-    
-    return await accelerator_service.search_accelerators(
-        search_term, skip, limit, is_active, request,
-        current_user.id,
-        current_user.role.value
-    )
+    return await university_service.get_universities_by_region(region, skip, limit, request)
 
-@accelerators_router.post("/", response_model=AcceleratorResponse, status_code=status.HTTP_201_CREATED)
-async def create_accelerator(
+@university_router.get("/{slug}", response_model=UniversityResponse)
+async def get_university(
+    slug: str,
     request: Request,
-    accelerator_create: AcceleratorCreate,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    _ = Depends(allow_superadmin)
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    return await accelerator_service.create_accelerator(accelerator_create, request)
+    university = await university_service.get_university(slug, request)
+    if not university:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
+    return university
 
-@accelerators_router.get("/{region}/{abbreviation}/{university}", response_model=List[AcceleratorResponse])
-async def get_accelerators_by_slug(
+@university_router.get("/{slug}/detail", response_model=UniversityDetailResponse)
+async def get_university_detail(
+    slug: str,
     request: Request,
-    region: str,
-    abbreviation: str,
-    university: str,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    return await accelerator_service.get_accelerators_by_slug(
-        region, abbreviation, university, request,
-        current_user.id,
-        current_user.role.value
-    )
+    university = await university_service.get_university_detail(slug, request)
+    if not university:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
+    return university
 
-@accelerators_router.get("/{region}/{abbreviation}/{university}/{local_id}", response_model=AcceleratorResponse)
-async def get_accelerator_by_slug_and_local_id(
+@university_router.get("/{slug}/admins", response_model=UniversityAdminDetailResponse)
+async def get_university_admins_detail(
+    slug: str,
     request: Request,
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    return await accelerator_service.get_accelerator_by_slug_and_local_id(
-        region, abbreviation, university, local_id, request,
-        current_user.id,
-        current_user.role.value
-    )
+    university = await university_service.get_university_admins_detail(slug, request)
+    if not university:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
+    return university
 
-@accelerators_router.put("/{region}/{abbreviation}/{university}/{local_id}", response_model=AcceleratorResponse)
-async def update_accelerator(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_update: AcceleratorUpdate,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_admin)
+@university_router.get("/{slug}/supervisors", response_model=UniversitySupervisorDetailResponse)
+async def get_university_supervisors_detail(
+    slug: str,
+    request: Request,
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    updated_accelerator = await accelerator_service.update_accelerator_by_slug_and_local_id(
-        region, abbreviation, university, local_id, accelerator_update, 
-        current_user.id, current_user.role.value
-    )
-    if not updated_accelerator:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="Accelerator not found"
-        )
-    return updated_accelerator
+    university = await university_service.get_university_supervisors_detail(slug, request)
+    if not university:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
+    return university
 
-@accelerators_router.delete("/{region}/{abbreviation}/{university}/{local_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_accelerator(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_superadmin)
+@university_router.post("/", response_model=UniversityResponse, status_code=status.HTTP_201_CREATED)
+async def create_university(
+    university_data: UniversityCreate,
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_admin)
 ):
-    success = await accelerator_service.delete_accelerator_by_slug_and_local_id(
-        region, abbreviation, university, local_id,
-        current_user.id, current_user.role.value
-    )
+    return await university_service.create_university(university_data)
+
+@university_router.put("/{slug}", response_model=UniversityResponse)
+async def update_university(
+    slug: str,
+    university_update: UniversityUpdate,
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_admin)
+):
+    updated = await university_service.update_university(slug, university_update)
+    if not updated:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
+    return updated
+
+@university_router.delete("/{slug}")
+async def delete_university(
+    slug: str,
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_superadmin)
+):
+    success = await university_service.delete_university(slug)
     if not success:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="Accelerator not found"
-        )
-    return None
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
+    return {"message": "University deleted successfully"}
 
-@accelerators_router.patch("/{region}/{abbreviation}/{university}/{local_id}/toggle-status", response_model=AcceleratorResponse)
-async def toggle_accelerator_status(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_admin)
+@university_router.get("/{slug}/photo")
+async def get_university_photo(
+    slug: str,
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    accelerator = await accelerator_service.toggle_accelerator_status_by_slug_and_local_id(
-        region, abbreviation, university, local_id,
-        current_user.id, current_user.role.value
-    )
-    if not accelerator:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="Accelerator not found"
-        )
-    return accelerator
-
-@accelerators_router.get("/{region}/{abbreviation}/{university}/{local_id}/photo")
-async def get_accelerator_photo(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
-):
-    photo_path = await accelerator_service.get_photo_path_by_slug_and_local_id(
-        region, abbreviation, university, local_id,
-        current_user.id, current_user.role.value
-    )
+    university = await university_service.get_university(slug)
+    if not university:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
     
-    if not photo_path:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Photo not found"
-        )
+    uni_model = await university_service._university_repository.get_by_slug(slug)
+    if not uni_model or not uni_model.photo_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     
-    if not os.path.exists(photo_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Photo file not found on server"
-        )
+    if not os.path.exists(uni_model.photo_path):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo file not found on server")
     
-    file_ext = os.path.splitext(photo_path)[1].lower()
+    file_ext = os.path.splitext(uni_model.photo_path)[1].lower()
     media_type = {
         '.jpg': 'image/jpeg',
         '.jpeg': 'image/jpeg',
@@ -185,69 +134,44 @@ async def get_accelerator_photo(
         '.webp': 'image/webp'
     }.get(file_ext, 'application/octet-stream')
     
-    return FileResponse(
-        photo_path,
-        media_type=media_type,
-        filename=os.path.basename(photo_path)
-    )
+    return FileResponse(uni_model.photo_path, media_type=media_type, filename=os.path.basename(uni_model.photo_path))
 
-@accelerators_router.put("/{region}/{abbreviation}/{university}/{local_id}/photo", response_model=AcceleratorPhotoResponse)
-async def update_accelerator_photo(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
+@university_router.put("/{slug}/photo", response_model=UniversityPhotoResponse)
+async def upload_university_photo(
+    request: Request,
+    slug: str,
     file: UploadFile = File(...),
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_admin)
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_admin)
 ):
-    upload_dir = settings.ACCELERATOR_PHOTOS_DIR
-    return await accelerator_service.upload_photo_by_slug_and_local_id(
-        region, abbreviation, university, local_id, file, upload_dir, 
-        current_user.id, current_user.role.value
-    )
+    return await university_service.upload_photo(slug, file, request)
 
-@accelerators_router.delete("/{region}/{abbreviation}/{university}/{local_id}/photo", response_model=AcceleratorPhotoResponse)
-async def delete_accelerator_photo(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_admin)
+@university_router.delete("/{slug}/photo", response_model=UniversityPhotoResponse)
+async def delete_university_photo(
+    slug: str,
+    request: Request,
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_admin)
 ):
-    return await accelerator_service.delete_photo_by_slug_and_local_id(
-        region, abbreviation, university, local_id,
-        current_user.id, current_user.role.value
-    )
+    return await university_service.delete_photo(slug, request)
 
-@accelerators_router.get("/{region}/{abbreviation}/{university}/{local_id}/logo")
-async def get_accelerator_logo(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
+@university_router.get("/{slug}/logo")
+async def get_university_logo(
+    slug: str,
+    university_service: UniversityService = Depends(get_university_service)
 ):
-    logo_path = await accelerator_service.get_logo_path_by_slug_and_local_id(
-        region, abbreviation, university, local_id,
-        current_user.id, current_user.role.value
-    )
+    university = await university_service.get_university(slug)
+    if not university:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="University not found")
     
-    if not logo_path:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Logo not found"
-        )
+    uni_model = await university_service._university_repository.get_by_slug(slug)
+    if not uni_model or not uni_model.logo_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Logo not found")
     
-    if not os.path.exists(logo_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Logo file not found on server"
-        )
+    if not os.path.exists(uni_model.logo_path):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Logo file not found on server")
     
-    file_ext = os.path.splitext(logo_path)[1].lower()
+    file_ext = os.path.splitext(uni_model.logo_path)[1].lower()
     media_type = {
         '.jpg': 'image/jpeg',
         '.jpeg': 'image/jpeg',
@@ -255,118 +179,23 @@ async def get_accelerator_logo(
         '.webp': 'image/webp'
     }.get(file_ext, 'application/octet-stream')
     
-    return FileResponse(
-        logo_path,
-        media_type=media_type,
-        filename=os.path.basename(logo_path)
-    )
+    return FileResponse(uni_model.logo_path, media_type=media_type, filename=os.path.basename(uni_model.logo_path))
 
-@accelerators_router.put("/{region}/{abbreviation}/{university}/{local_id}/logo", response_model=AcceleratorLogoResponse)
-async def update_accelerator_logo(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
+@university_router.put("/{slug}/logo", response_model=UniversityLogoResponse)
+async def upload_university_logo(
+    request: Request,
+    slug: str,
     file: UploadFile = File(...),
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_admin)
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_admin)
 ):
-    upload_dir = settings.ACCELERATOR_LOGOS_DIR
-    return await accelerator_service.upload_logo_by_slug_and_local_id(
-        region, abbreviation, university, local_id, file, upload_dir,
-        current_user.id, current_user.role.value
-    )
+    return await university_service.upload_logo(slug, file, request)
 
-@accelerators_router.delete("/{region}/{abbreviation}/{university}/{local_id}/logo", response_model=AcceleratorLogoResponse)
-async def delete_accelerator_logo(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_admin)
+@university_router.delete("/{slug}/logo", response_model=UniversityLogoResponse)
+async def delete_university_logo(
+    slug: str,
+    request: Request,
+    university_service: UniversityService = Depends(get_university_service),
+    _: UserResponse = Depends(allow_admin)
 ):
-    return await accelerator_service.delete_logo_by_slug_and_local_id(
-        region, abbreviation, university, local_id,
-        current_user.id, current_user.role.value
-    )
-
-@accelerators_router.post("/{region}/{abbreviation}/{university}/{local_id}/admins/{user_id}", response_model=AcceleratorAdminResponse, status_code=status.HTTP_201_CREATED)
-async def add_accelerator_admin(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    user_id: uuid.UUID,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_superadmin)
-):
-    accelerator = await accelerator_service.get_accelerator_by_slug_and_local_id(
-        region, abbreviation, university, local_id, None,
-        current_user.id, current_user.role.value
-    )
-    if not accelerator:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Accelerator not found"
-        )
-    
-    return await accelerator_service.add_accelerator_admin(
-        accelerator.local_id, 
-        user_id, 
-        current_user.id, 
-        current_user.role.value
-    )
-
-@accelerators_router.delete("/{region}/{abbreviation}/{university}/{local_id}/admins/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_accelerator_admin(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    user_id: uuid.UUID,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(allow_superadmin)
-):
-    accelerator = await accelerator_service.get_accelerator_by_slug_and_local_id(
-        region, abbreviation, university, local_id, None,
-        current_user.id, current_user.role.value
-    )
-    if not accelerator:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Accelerator not found"
-        )
-    
-    await accelerator_service.remove_accelerator_admin(
-        accelerator.local_id, 
-        user_id, 
-        current_user.id, 
-        current_user.role.value
-    )
-    return None
-
-@accelerators_router.get("/{region}/{abbreviation}/{university}/{local_id}/admins", response_model=AcceleratorAdminListResponse)
-async def get_accelerator_admins(
-    region: str,
-    abbreviation: str,
-    university: str,
-    local_id: int,
-    accelerator_service: AcceleratorService = Depends(get_accelerator_service),
-    current_user = Depends(get_current_user)
-):
-    accelerator = await accelerator_service.get_accelerator_by_slug_and_local_id(
-        region, abbreviation, university, local_id, None,
-        current_user.id, current_user.role.value
-    )
-    if not accelerator:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Accelerator not found"
-        )
-    
-    return await accelerator_service.get_accelerator_admins(
-        accelerator.local_id, 
-        current_user.id, 
-        current_user.role.value
-    )
+    return await university_service.delete_logo(slug, request)
