@@ -2,7 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import messagesAPI from '../../api/messages';
 import applicationAPI from '../../api/application';
+import projectsAPI from '../../api/projects';
 import usersAPI from '../../api/users';
+import useRoleCheck from '../../hooks/useRoleCheck';
 import '../../styles/pages/messages/messages.css';
 
 const Messages = () => {
@@ -20,6 +22,8 @@ const Messages = () => {
     const [replyLoading, setReplyLoading] = useState(false);
     const [rejectModal, setRejectModal] = useState(null);
     const [rejectComment, setRejectComment] = useState('');
+    const [reviewModal, setReviewModal] = useState(null);
+    const [reviewComment, setReviewComment] = useState('');
     const [showCompose, setShowCompose] = useState(false);
     const [composeData, setComposeData] = useState({
         recipientQuery: '',
@@ -30,8 +34,8 @@ const Messages = () => {
     const [searchResults, setSearchResults] = useState([]);
     const [searchLoading, setSearchLoading] = useState(false);
     const [sending, setSending] = useState(false);
-    const [accelerators, setAccelerators] = useState([]);
-    const [universities, setUniversities] = useState([]);
+
+    const { isSuperVisor, isLoading: roleLoading } = useRoleCheck();
 
     const fetchMessages = useCallback(async () => {
         try {
@@ -118,9 +122,7 @@ const Messages = () => {
             
             if (selectedMessage && selectedMessage.id === message.id) {
                 setSelectedMessage(prev => ({ 
-                    ...prev, 
-                    status: 'read', 
-                    message_type: 'application_approved' 
+                    ...prev, status: 'read', message_type: 'application_approved' 
                 }));
             }
             
@@ -163,9 +165,7 @@ const Messages = () => {
             
             if (selectedMessage && selectedMessage.id === rejectModal.id) {
                 setSelectedMessage(prev => ({ 
-                    ...prev, 
-                    status: 'read', 
-                    message_type: 'application_rejected' 
+                    ...prev, status: 'read', message_type: 'application_rejected' 
                 }));
             }
             
@@ -181,6 +181,87 @@ const Messages = () => {
         } finally {
             setActionLoading(null);
         }
+    };
+
+    const handleApproveStage = async (message, e) => {
+        if (e) e.stopPropagation();
+        try {
+            setActionLoading(message.id);
+            await projectsAPI.reviewStage(message.related_entity_id, {
+                status: 'approved',
+                comment: 'Stage approved'
+            });
+            
+            setMessages(prev => prev.map(msg => 
+                msg.id === message.id 
+                    ? { ...msg, status: 'read', message_type: 'stage_completed' } 
+                    : msg
+            ));
+            
+            if (selectedMessage && selectedMessage.id === message.id) {
+                setSelectedMessage(prev => ({ 
+                    ...prev, status: 'read', message_type: 'stage_completed' 
+                }));
+            }
+            
+            setUnreadCount(prev => Math.max(0, prev - 1));
+            setSuccess('Stage approved successfully');
+            setTimeout(() => setSuccess(null), 3000);
+            updateUnreadCount();
+        } catch (err) {
+            console.error('Error approving stage:', err);
+            setError(err.response?.data?.detail || 'Failed to approve stage');
+            setTimeout(() => setError(null), 3000);
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
+    const handleRejectStageClick = (message, e) => {
+        if (e) e.stopPropagation();
+        setReviewModal(message);
+        setReviewComment('');
+    };
+
+    const handleRejectStageConfirm = async () => {
+        if (!reviewModal) return;
+        
+        try {
+            setActionLoading(reviewModal.id);
+            await projectsAPI.reviewStage(reviewModal.related_entity_id, {
+                status: 'rejected',
+                comment: reviewComment || 'Stage returned for revision'
+            });
+            
+            setMessages(prev => prev.map(msg => 
+                msg.id === reviewModal.id 
+                    ? { ...msg, status: 'read', message_type: 'stage_rejected' } 
+                    : msg
+            ));
+            
+            if (selectedMessage && selectedMessage.id === reviewModal.id) {
+                setSelectedMessage(prev => ({ 
+                    ...prev, status: 'read', message_type: 'stage_rejected' 
+                }));
+            }
+            
+            setReviewModal(null);
+            setUnreadCount(prev => Math.max(0, prev - 1));
+            setSuccess('Stage returned for revision');
+            setTimeout(() => setSuccess(null), 3000);
+            updateUnreadCount();
+        } catch (err) {
+            console.error('Error rejecting stage:', err);
+            setError(err.response?.data?.detail || 'Failed to reject stage');
+            setTimeout(() => setError(null), 3000);
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
+    const handleOpenStageReview = (message, e) => {
+        if (e) e.stopPropagation();
+        navigate(`/projects/${message.related_entity_id}/review`);
     };
 
     const handleOpenMessage = (message) => {
@@ -239,9 +320,7 @@ const Messages = () => {
 
     const handleSelectRecipient = (user) => {
         setComposeData(prev => ({ 
-            ...prev, 
-            recipient: user, 
-            recipientQuery: formatUserName(user)
+            ...prev, recipient: user, recipientQuery: formatUserName(user)
         }));
         setSearchResults([]);
     };
@@ -273,10 +352,11 @@ const Messages = () => {
     const getMessageIcon = (type) => {
         const icons = {
             application_submitted: 'send',
-            application_approved: 'check_circle',
+            application_approved: 'task_alt',
             application_rejected: 'cancel',
             stage_completed: 'task_alt',
             stage_review: 'rate_review',
+            stage_rejected: 'cancel',
             project_created: 'rocket_launch',
             direct: 'mail'
         };
@@ -290,6 +370,7 @@ const Messages = () => {
             application_rejected: 'rejected',
             stage_completed: 'completed',
             stage_review: 'review',
+            stage_rejected: 'rejected',
             project_created: 'project',
             direct: 'direct'
         };
@@ -303,6 +384,7 @@ const Messages = () => {
             application_rejected: 'Application Rejected',
             stage_completed: 'Stage Completed',
             stage_review: 'Stage Review',
+            stage_rejected: 'Stage Rejected',
             project_created: 'Project Created',
             direct: 'Message'
         };
@@ -312,11 +394,7 @@ const Messages = () => {
     const formatDate = (dateString) => {
         const date = new Date(dateString);
         return date.toLocaleDateString('ru-RU', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
+            day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
     };
 
@@ -327,18 +405,11 @@ const Messages = () => {
         const minutes = Math.floor(diff / 60000);
         const hours = Math.floor(diff / 3600000);
         const days = Math.floor(diff / 86400000);
-
         if (minutes < 1) return 'Just now';
         if (minutes < 60) return `${minutes}m ago`;
         if (hours < 24) return `${hours}h ago`;
         if (days < 7) return `${days}d ago`;
-        
-        return date.toLocaleDateString('ru-RU', {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+        return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     };
 
     const formatUserName = (user) => {
@@ -352,21 +423,19 @@ const Messages = () => {
         return user.email?.split('@')[0] || '';
     };
 
-    const isApplicationPending = (message) => {
-        return message.message_type === 'application_submitted';
-    };
-
     const filters = [
         { key: 'all', label: 'All', icon: 'inbox' },
         { key: 'unread', label: 'Unread', icon: 'mark_email_unread' },
         { key: 'application_submitted', label: 'Applications', icon: 'send' },
-        { key: 'application_approved', label: 'Approved', icon: 'check_circle' },
+        { key: 'application_approved', label: 'Approved', icon: 'task_alt' },
         { key: 'application_rejected', label: 'Rejected', icon: 'cancel' },
         { key: 'stage_review', label: 'Reviews', icon: 'rate_review' },
+        { key: 'stage_completed', label: 'Stage Completed', icon: 'task_alt' },
+        { key: 'stage_rejected', label: 'Stage Rejected', icon: 'cancel' },
         { key: 'direct', label: 'Direct', icon: 'mail' }
     ];
 
-    if (loading) {
+    if (loading || roleLoading) {
         return (
             <div className="profile-loading">
                 <div className="loading-spinner"></div>
@@ -387,28 +456,36 @@ const Messages = () => {
                             </button>
                         </div>
                         <div className="modal-body">
-                            <p className="modal-description">
-                                Are you sure you want to reject this application?
-                            </p>
-                            <textarea
-                                className="university-edit-textarea"
-                                placeholder="Enter rejection reason (optional)..."
-                                value={rejectComment}
-                                onChange={(e) => setRejectComment(e.target.value)}
-                                rows="4"
-                            />
+                            <p className="modal-description">Are you sure you want to reject this application?</p>
+                            <textarea className="university-edit-textarea" placeholder="Enter rejection reason (optional)..." value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} rows="4" />
                         </div>
                         <div className="modal-actions">
-                            <button className="profile-cancel-btn" onClick={() => setRejectModal(null)}>
-                                Cancel
-                            </button>
-                            <button 
-                                className="profile-save-btn" 
-                                onClick={handleRejectConfirm}
-                                disabled={actionLoading === rejectModal.id}
-                                style={{ background: 'var(--color-danger)' }}
-                            >
+                            <button className="profile-cancel-btn" onClick={() => setRejectModal(null)}>Cancel</button>
+                            <button className="profile-save-btn" onClick={handleRejectConfirm} disabled={actionLoading === rejectModal.id}>
                                 {actionLoading === rejectModal.id ? 'Rejecting...' : 'Reject Application'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {reviewModal && (
+                <div className="modal-overlay" onClick={() => setReviewModal(null)}>
+                    <div className="modal-content review-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>Return Stage for Revision</h3>
+                            <button className="modal-close" onClick={() => setReviewModal(null)}>
+                                <span className="material-icons-sharp">close</span>
+                            </button>
+                        </div>
+                        <div className="modal-body">
+                            <p className="modal-description">Explain what needs to be improved in this stage:</p>
+                            <textarea className="university-edit-textarea" placeholder="Enter revision notes..." value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows="4" />
+                        </div>
+                        <div className="modal-actions">
+                            <button className="profile-cancel-btn" onClick={() => setReviewModal(null)}>Cancel</button>
+                            <button className="profile-save-btn" onClick={handleRejectStageConfirm} disabled={actionLoading === reviewModal.id}>
+                                {actionLoading === reviewModal.id ? 'Sending...' : 'Return for Revision'}
                             </button>
                         </div>
                     </div>
@@ -428,22 +505,12 @@ const Messages = () => {
                             <div className="compose-field">
                                 <label>To:</label>
                                 <div className="recipient-search">
-                                    <input
-                                        type="text"
-                                        placeholder="Search by name or email..."
-                                        value={composeData.recipientQuery}
-                                        onChange={(e) => handleSearchRecipients(e.target.value)}
-                                        className="form-input"
-                                    />
+                                    <input type="text" placeholder="Search by name or email..." value={composeData.recipientQuery} onChange={(e) => handleSearchRecipients(e.target.value)} className="form-input" />
                                     {searchLoading && <span className="search-spinner"></span>}
                                     {searchResults.length > 0 && (
                                         <div className="search-results-dropdown">
                                             {searchResults.map(user => (
-                                                <div 
-                                                    key={user.id} 
-                                                    className="search-result-item"
-                                                    onClick={() => handleSelectRecipient(user)}
-                                                >
+                                                <div key={user.id} className="search-result-item" onClick={() => handleSelectRecipient(user)}>
                                                     <span className="material-icons-sharp">person</span>
                                                     <div>
                                                         <span className="search-result-name">{formatUserName(user)}</span>
@@ -456,41 +523,23 @@ const Messages = () => {
                                 </div>
                                 {composeData.recipient && (
                                     <div className="selected-recipient">
-                                        <span className="material-icons-sharp">check_circle</span>
+                                        <span className="material-icons-sharp">task_alt</span>
                                         <span>{formatUserName(composeData.recipient)} ({composeData.recipient.email})</span>
                                     </div>
                                 )}
                             </div>
                             <div className="compose-field">
                                 <label>Subject:</label>
-                                <input
-                                    type="text"
-                                    placeholder="Message subject..."
-                                    value={composeData.title}
-                                    onChange={(e) => setComposeData(prev => ({ ...prev, title: e.target.value }))}
-                                    className="form-input"
-                                />
+                                <input type="text" placeholder="Message subject..." value={composeData.title} onChange={(e) => setComposeData(prev => ({ ...prev, title: e.target.value }))} className="form-input" />
                             </div>
                             <div className="compose-field">
                                 <label>Message:</label>
-                                <textarea
-                                    placeholder="Write your message..."
-                                    value={composeData.body}
-                                    onChange={(e) => setComposeData(prev => ({ ...prev, body: e.target.value }))}
-                                    className="form-textarea"
-                                    rows="6"
-                                />
+                                <textarea placeholder="Write your message..." value={composeData.body} onChange={(e) => setComposeData(prev => ({ ...prev, body: e.target.value }))} className="form-textarea" rows="6" />
                             </div>
                         </div>
                         <div className="modal-actions">
-                            <button className="profile-cancel-btn" onClick={() => setShowCompose(false)}>
-                                Cancel
-                            </button>
-                            <button 
-                                className="profile-save-btn" 
-                                onClick={handleSendMessage}
-                                disabled={sending || !composeData.recipient || !composeData.title.trim() || !composeData.body.trim()}
-                            >
+                            <button className="profile-cancel-btn" onClick={() => setShowCompose(false)}>Cancel</button>
+                            <button className="profile-save-btn" onClick={handleSendMessage} disabled={sending || !composeData.recipient || !composeData.title.trim() || !composeData.body.trim()}>
                                 {sending ? 'Sending...' : 'Send Message'}
                             </button>
                         </div>
@@ -501,54 +550,40 @@ const Messages = () => {
             <div className="messages-container">
                 {success && (
                     <div className="profile-success-message">
-                        <span className="material-icons-sharp">check_circle</span>
+                        <span className="material-icons-sharp">task_alt</span>
                         <p>{success}</p>
                     </div>
                 )}
-
                 {error && (
                     <div className="profile-error-message">
                         <span className="material-icons-sharp">error</span>
                         <p>{error}</p>
-                        <button onClick={() => setError(null)} className="close-error">
-                            <span className="material-icons-sharp">close</span>
-                        </button>
+                        <button onClick={() => setError(null)} className="close-error"><span className="material-icons-sharp">close</span></button>
                     </div>
                 )}
 
                 <div className="messages-header">
                     <div className="messages-header-left">
                         <h2>Messages</h2>
-                        {unreadCount > 0 && (
-                            <span className="messages-unread-badge">{unreadCount} unread</span>
-                        )}
+                        {unreadCount > 0 && <span className="messages-unread-badge">{unreadCount} unread</span>}
                     </div>
                     <div className="messages-header-actions">
                         <button className="profile-edit-btn" onClick={() => setShowCompose(true)}>
-                            <span className="material-icons-sharp">edit</span>
-                            Compose
+                            <span className="material-icons-sharp">edit</span>Compose
                         </button>
                         <button className="messages-mark-all-btn" onClick={handleMarkAllAsRead}>
-                            <span className="material-icons-sharp">done_all</span>
-                            Mark all as read
+                            <span className="material-icons-sharp">done_all</span>Mark all as read
                         </button>
                     </div>
                 </div>
 
                 <div className="messages-filters">
                     {filters.map(filter => {
-                        const count = filter.key === 'all' 
-                            ? messages.length 
-                            : filter.key === 'unread'
-                                ? messages.filter(m => m.status === 'unread').length
-                                : messages.filter(m => m.message_type === filter.key).length;
-                        
+                        const count = filter.key === 'all' ? messages.length 
+                            : filter.key === 'unread' ? messages.filter(m => m.status === 'unread').length
+                            : messages.filter(m => m.message_type === filter.key).length;
                         return (
-                            <button
-                                key={filter.key}
-                                className={`messages-filter-btn ${activeFilter === filter.key ? 'active' : ''}`}
-                                onClick={() => setActiveFilter(filter.key)}
-                            >
+                            <button key={filter.key} className={`messages-filter-btn ${activeFilter === filter.key ? 'active' : ''}`} onClick={() => setActiveFilter(filter.key)}>
                                 <span className="material-icons-sharp">{filter.icon}</span>
                                 {filter.label}
                                 {count > 0 && <span className="filter-count">{count}</span>}
@@ -563,65 +598,38 @@ const Messages = () => {
                             <div className="messages-empty">
                                 <span className="material-icons-sharp">inbox</span>
                                 <h3>No messages</h3>
-                                <p>
-                                    {activeFilter === 'all' 
-                                        ? "You don't have any messages yet" 
-                                        : `No ${activeFilter === 'unread' ? 'unread' : activeFilter.replace('_', ' ')} messages`}
-                                </p>
+                                <p>{activeFilter === 'all' ? "You don't have any messages yet" : `No ${activeFilter === 'unread' ? 'unread' : activeFilter.replace('_', ' ')} messages`}</p>
                             </div>
                         ) : (
                             <div className="messages-list">
                                 {filteredMessages.map(message => (
-                                    <div 
-                                        key={message.id} 
-                                        className={`message-card ${message.status === 'unread' ? 'unread' : ''} ${getMessageTypeClass(message.message_type)} ${selectedMessage?.id === message.id ? 'selected' : ''}`}
-                                        onClick={() => handleOpenMessage(message)}
-                                    >
+                                    <div key={message.id} className={`message-card ${message.status === 'unread' ? 'unread' : ''} ${getMessageTypeClass(message.message_type)} ${selectedMessage?.id === message.id ? 'selected' : ''}`} onClick={() => handleOpenMessage(message)}>
                                         <div className="message-icon">
-                                            <span className="material-icons-sharp">
-                                                {getMessageIcon(message.message_type)}
-                                            </span>
+                                            <span className="material-icons-sharp">{getMessageIcon(message.message_type)}</span>
                                         </div>
                                         <div className="message-content">
                                             <div className="message-header">
-                                                <span className={`message-type-badge ${getMessageTypeClass(message.message_type)}`}>
-                                                    {getMessageTypeLabel(message.message_type)}
-                                                </span>
-                                                <span className="message-date">
-                                                    {formatShortDate(message.created_at)}
-                                                </span>
+                                                <span className={`message-type-badge ${getMessageTypeClass(message.message_type)}`}>{getMessageTypeLabel(message.message_type)}</span>
+                                                <span className="message-date">{formatShortDate(message.created_at)}</span>
                                             </div>
                                             <h4 className="message-title">{message.title}</h4>
                                             <p className="message-body">{message.body}</p>
                                         </div>
                                         <div className="message-actions" onClick={(e) => e.stopPropagation()}>
-                                            {isApplicationPending(message) && (
+                                            {isSuperVisor && message.message_type === 'stage_review' && message.related_entity_type === 'project' && (
                                                 <>
-                                                    <button 
-                                                        className="message-action-btn approve"
-                                                        onClick={(e) => handleApproveApplication(message, e)}
-                                                        disabled={actionLoading === message.id}
-                                                        title="Approve Application"
-                                                    >
-                                                        {actionLoading === message.id ? (
-                                                            <span className="mini-spinner"></span>
-                                                        ) : (
-                                                            <span className="material-icons-sharp">check</span>
-                                                        )}
+                                                    <button className="message-action-btn review" onClick={(e) => handleOpenStageReview(message, e)} title="Open Review Page">
+                                                        <span className="material-icons-sharp">rate_review</span>
                                                     </button>
-                                                    <button 
-                                                        className="message-action-btn reject"
-                                                        onClick={(e) => handleRejectClick(message, e)}
-                                                        disabled={actionLoading === message.id}
-                                                        title="Reject Application"
-                                                    >
+                                                    <button className="message-action-btn approve" onClick={(e) => handleApproveStage(message, e)} disabled={actionLoading === message.id} title="Approve Stage">
+                                                        {actionLoading === message.id ? <span className="mini-spinner"></span> : <span className="material-icons-sharp">check</span>}
+                                                    </button>
+                                                    <button className="message-action-btn reject" onClick={(e) => handleRejectStageClick(message, e)} disabled={actionLoading === message.id} title="Return for Revision">
                                                         <span className="material-icons-sharp">close</span>
                                                     </button>
                                                 </>
                                             )}
-                                            {message.status === 'unread' && (
-                                                <span className="message-unread-dot"></span>
-                                            )}
+                                            {message.status === 'unread' && <span className="message-unread-dot"></span>}
                                         </div>
                                     </div>
                                 ))}
@@ -640,52 +648,43 @@ const Messages = () => {
                                     <span className="material-icons-sharp">close</span>
                                 </button>
                             </div>
-                            
                             <div className="message-detail-content">
                                 <div className={`message-detail-type ${getMessageTypeClass(selectedMessage.message_type)}`}>
-                                    <span className="material-icons-sharp">
-                                        {getMessageIcon(selectedMessage.message_type)}
-                                    </span>
+                                    <span className="material-icons-sharp">{getMessageIcon(selectedMessage.message_type)}</span>
                                     <span>{getMessageTypeLabel(selectedMessage.message_type)}</span>
                                 </div>
-                                
                                 <div className="message-detail-meta">
                                     <span className="message-detail-date">
                                         <span className="material-icons-sharp">schedule</span>
                                         {formatDate(selectedMessage.created_at)}
                                     </span>
                                 </div>
-                                
                                 <div className="message-detail-body">
                                     <p>{selectedMessage.body}</p>
                                 </div>
 
-                                {isApplicationPending(selectedMessage) && (
+                                {isSuperVisor && selectedMessage.message_type === 'stage_review' && selectedMessage.related_entity_type === 'project' && (
                                     <div className="message-detail-actions">
-                                        <button 
-                                            className="message-detail-action-btn approve"
-                                            onClick={(e) => handleApproveApplication(selectedMessage, e)}
-                                            disabled={actionLoading === selectedMessage.id}
-                                        >
-                                            <span className="material-icons-sharp">check_circle</span>
-                                            {actionLoading === selectedMessage.id ? 'Approving...' : 'Approve Application'}
+                                        <button className="message-detail-action-btn review" onClick={(e) => handleOpenStageReview(selectedMessage, e)}>
+                                            <span className="material-icons-sharp">rate_review</span>Open Review Page
                                         </button>
-                                        <button 
-                                            className="message-detail-action-btn reject"
-                                            onClick={(e) => handleRejectClick(selectedMessage, e)}
-                                            disabled={actionLoading === selectedMessage.id}
-                                        >
-                                            <span className="material-icons-sharp">cancel</span>
-                                            Reject Application
+                                        <button className="message-detail-action-btn approve" onClick={(e) => handleApproveStage(selectedMessage, e)} disabled={actionLoading === selectedMessage.id}>
+                                            <span className="material-icons-sharp">task_alt</span>
+                                            {actionLoading === selectedMessage.id ? 'Approving...' : 'Approve Stage'}
+                                        </button>
+                                        <button className="message-detail-action-btn reject" onClick={(e) => handleRejectStageClick(selectedMessage, e)} disabled={actionLoading === selectedMessage.id}>
+                                            <span className="material-icons-sharp">edit</span>Return for Revision
                                         </button>
                                     </div>
                                 )}
 
-                                {!isApplicationPending(selectedMessage) && (
+                                {selectedMessage.message_type !== 'stage_review' && (
                                     <div className="message-detail-status">
-                                        <span className={`status-badge ${selectedMessage.message_type === 'application_approved' ? 'active' : 'inactive'}`}>
+                                        <span className={`status-badge ${selectedMessage.message_type === 'application_approved' || selectedMessage.message_type === 'stage_completed' ? 'active' : 'inactive'}`}>
                                             {selectedMessage.message_type === 'application_approved' ? 'Approved' : 
-                                             selectedMessage.message_type === 'application_rejected' ? 'Rejected' : 'Processed'}
+                                             selectedMessage.message_type === 'application_rejected' ? 'Rejected' :
+                                             selectedMessage.message_type === 'stage_completed' ? 'Approved' :
+                                             selectedMessage.message_type === 'stage_rejected' ? 'Rejected' : 'Processed'}
                                         </span>
                                     </div>
                                 )}
@@ -693,26 +692,9 @@ const Messages = () => {
 
                             {selectedMessage.sender_id && (
                                 <div className="message-detail-reply">
-                                    <textarea
-                                        className="message-reply-input"
-                                        placeholder="Write a reply..."
-                                        value={replyText}
-                                        onChange={(e) => setReplyText(e.target.value)}
-                                        rows="3"
-                                    />
-                                    <button 
-                                        className="message-reply-send-btn"
-                                        onClick={handleSendReply}
-                                        disabled={!replyText.trim() || replyLoading}
-                                    >
-                                        {replyLoading ? (
-                                            <span className="mini-spinner"></span>
-                                        ) : (
-                                            <>
-                                                <span className="material-icons-sharp">send</span>
-                                                Send Reply
-                                            </>
-                                        )}
+                                    <textarea className="message-reply-input" placeholder="Write a reply..." value={replyText} onChange={(e) => setReplyText(e.target.value)} rows="3" />
+                                    <button className="message-reply-send-btn" onClick={handleSendReply} disabled={!replyText.trim() || replyLoading}>
+                                        {replyLoading ? <span className="mini-spinner"></span> : <><span className="material-icons-sharp">send</span>Send Reply</>}
                                     </button>
                                 </div>
                             )}

@@ -22,6 +22,9 @@ class MessageServiceImpl(MessageService):
         message = await self._message_repository.create_message(message_data)
         return MessageResponse.model_validate(message)
     
+    async def update_message_type(self, related_entity_type: str, related_entity_id: int, new_type: str):
+        await self._message_repository.update_message_type(related_entity_type, related_entity_id, new_type)
+
     async def update_application_message_type(self, application_id: int, new_type: str):
         await self._message_repository.update_message_type_by_application(application_id, new_type)
     
@@ -64,6 +67,51 @@ class MessageServiceImpl(MessageService):
         }
         await self._message_repository.create_message(message_data)
     
+    async def send_stage_submitted_for_review(self, recipient_id: uuid.UUID, project_id: int, project_name: str, stage_id: int, stage_name: str, stage_order: int):
+        message_data = {
+            'title': f'Этап {stage_order} - {stage_name} отправлен на проверку',
+            'body': f'Проект «{project_name}» отправил этап {stage_order} - {stage_name} на проверку.\n\nПроверьте и примите решение.',
+            'message_type': MessageType.STAGE_REVIEW,
+            'recipient_id': recipient_id,
+            'related_entity_type': 'project',
+            'related_entity_id': project_id
+        }
+        await self._message_repository.create_message(message_data)
+        
+    async def send_stage_review_result(self, recipient_id: uuid.UUID, project_id: int, project_name: str, stage_id: int, stage_name: str, stage_order: int, status: str, comment: str = None):
+        if status == 'approved':
+            title = f'Этап {stage_order} - {stage_name} в проекте «{project_name}» одобрен'
+            body = f'Ваш этап {stage_order} - {stage_name} в проекте «{project_name}» одобрен руководителем.'
+            message_type = MessageType.STAGE_COMPLETED
+        else:
+            title = f'Этап {stage_order} - {stage_name} в проекте «{project_name}» отправлен на доработку'
+            body = f'Ваш этап {stage_order} - {stage_name} в проекте «{project_name}» отправлен на доработку.'
+            message_type = MessageType.STAGE_REJECTED
+        
+        if comment:
+            body += f'\n\n{comment}'
+        
+        message_data = {
+            'title': title,
+            'body': body,
+            'message_type': message_type,
+            'recipient_id': recipient_id,
+            'related_entity_type': 'project',
+            'related_entity_id': project_id
+        }
+        await self._message_repository.create_message(message_data)
+
+    async def send_stage_completed_notification(self, recipient_id: uuid.UUID, project_id: int, project_name: str, stage_id: int, stage_name: str, stage_order: int):
+        message_data = {
+            'title': f'Этап {stage_order} - {stage_name} завершен',
+            'body': f'Проект «{project_name}» завершил этап {stage_order} - {stage_name}.\n\nЭтап не требует проверки, автоматически одобрен.',
+            'message_type': MessageType.STAGE_COMPLETED,
+            'recipient_id': recipient_id,
+            'related_entity_type': 'project',
+            'related_entity_id': project_id
+        }
+        await self._message_repository.create_message(message_data)
+
     async def get_user_messages(self, user_id: uuid.UUID, skip: int = 0, limit: int = 50) -> MessageListResponse:
         messages = await self._message_repository.get_user_messages(user_id, skip, limit)
         unread_count = await self._message_repository.get_unread_count(user_id)

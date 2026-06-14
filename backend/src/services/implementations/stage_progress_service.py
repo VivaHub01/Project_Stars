@@ -40,24 +40,20 @@ class StageProgressServiceImpl(StageProgressService):
     async def _move_to_next_stage(self, application_id: int, accelerator_id: int):
         stages = await self._stage_repository.get_stages_by_accelerator(accelerator_id)
         application = await self._application_repository.get_application_by_id(application_id)
-        
         current_stage_order = next(
             (s.order for s in stages if s.id == application.current_stage_id),
             None
         )
-        
         if current_stage_order is not None:
             next_stage = next(
                 (s for s in stages if s.order > current_stage_order and s.is_active),
                 None
             )
-            
             if next_stage:
                 await self._application_repository.update_application(
                     application_id,
                     {'current_stage_id': next_stage.id}
                 )
-                
                 progress_data = {
                     'application_id': application_id,
                     'stage_id': next_stage.id,

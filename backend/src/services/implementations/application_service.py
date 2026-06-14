@@ -267,20 +267,23 @@ class ApplicationServiceImpl(ApplicationService):
             await self._stage_answer_repository.create_answer(answer_dict)
         
         current_stage_id = application.current_stage_id
-        stages = await self._stage_repository.get_stages_by_accelerator(accelerator.id)
+        stages = await self._stage_repository.get_stages_by_accelerator(accelerator.accelerator_id)
         current_stage = next((s for s in stages if s.id == current_stage_id), None)
         
         if current_stage and current_stage.requires_supervisor_review:
             stage_progress_list = await self._stage_progress_repository.get_stage_progress_by_application(application_id)
-            current_progress = next(
-                (sp for sp in stage_progress_list if sp.stage_id == current_stage_id and sp.status == 'in_progress'),
-                None
-            )
+            current_progress = next((sp for sp in stage_progress_list if sp.stage_id == current_stage_id and sp.status == 'in_progress'), None)
             if current_progress:
-                await self._stage_progress_repository.update_stage_progress(
-                    current_progress.id,
-                    {'status': 'awaiting_review'}
-                )
+                await self._stage_progress_repository.update_stage_progress(current_progress.id, {'status': 'awaiting_review'})
+            
+            await self._message_service.send_stage_submitted_for_review(
+                recipient_id=application.supervisor_id,
+                project_id=application.id,
+                project_name=f"Project {application.id}",
+                stage_id=current_stage.id,
+                stage_name=current_stage.name,
+                stage_order=current_stage.order
+            )
             return {"status": "awaiting_review", "message": "Stage submitted for supervisor review"}
         else:
             await self._move_to_next_stage(application_id, accelerator.id)

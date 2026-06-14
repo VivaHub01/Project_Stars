@@ -20,6 +20,8 @@ import Messages from './pages/messages/Messages';
 import Projects from './pages/projects/Projects';
 import Project from './pages/projects/Project';
 import ProjectStages from './pages/projects/ProjectStages';
+import ProjectReview from './pages/projects/ProjectReview';
+import Events from './pages/events/Events';
 
 
 function App() {
@@ -43,12 +45,14 @@ function App() {
                 <Route path="/projects" element={<Projects />} />
                 <Route path="/projects/:projectId" element={<Project />} />
                 <Route path="/projects/:projectId/stages" element={<ProjectStages />} />
+                <Route path="/projects/:projectId/review" element={<ProjectReview />} />
                 <Route path="/university/:slug/supervisors" element={<UniversitySupervisors />} />
                 <Route path="/university/:slug/admins" element={<UniversityAdmins />} />
                 <Route path="/university/:slug/accelerator/:acceleratorSlug/application" element={<Application />} />
                 <Route path="/university/:slug/accelerator/:acceleratorSlug" element={<Accelerator />} />
                 <Route path="/university/:slug/accelerator/:acceleratorSlug/apply" element={<AcceleratorApply />} />
                 <Route path="/university/:slug" element={<University />} />
+                <Route path="/university/:slug/events" element={<Events />} />
             </Route>
         </Routes>
     );

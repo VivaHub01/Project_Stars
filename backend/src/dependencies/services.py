@@ -16,6 +16,7 @@ from src.dependencies.repositories import (
     get_dev_repository,
     get_application_form_repository,
     get_project_repository,
+    get_event_repository,
 )
 from src.repositories.abstract.accelerator_repository import AcceleratorRepository
 from src.repositories.abstract.stage_repository import StageRepository
@@ -33,6 +34,8 @@ from src.repositories.abstract.supervisor_repository import SupervisorRepository
 from src.repositories.abstract.admin_repository import AdminRepository
 from src.repositories.abstract.application_form_repository import ApplicationFormRepository
 from src.repositories.abstract.project_repository import ProjectRepository
+from src.repositories.abstract.event_repository import EventRepository
+
 from src.services.implementations.security_service import JWTSecurityService
 from src.services.implementations.email_service import EmailServiceImpl
 from src.services.implementations.user_service import UserServiceImpl
@@ -49,6 +52,8 @@ from src.services.implementations.supervisor_service import SupervisorServiceImp
 from src.services.implementations.admin_service import AdminServiceImpl
 from src.services.implementations.application_form_service import ApplicationFormServiceImpl
 from src.services.implementations.project_service import ProjectServiceImpl
+from src.services.implementations.event_service import EventServiceImpl
+
 from src.services.abstract.user_service import UserService
 from src.services.abstract.auth_service import AuthService
 from src.services.abstract.security_service import SecurityService
@@ -65,6 +70,7 @@ from src.services.abstract.supervisor_service import SupervisorService
 from src.services.abstract.admin_service import AdminService
 from src.services.abstract.application_form_service import ApplicationFormService
 from src.services.abstract.project_service import ProjectService
+from src.services.abstract.event_service import EventService
 
 def get_security_service() -> SecurityService:
     return JWTSecurityService()
@@ -196,10 +202,19 @@ def get_project_service(
     application_repository: ApplicationRepository = Depends(get_application_repository),
     stage_repository: StageRepository = Depends(get_stage_repository),
     stage_answer_repository: StageAnswerRepository = Depends(get_stage_answer_repository),
+    message_service: MessageService = Depends(get_message_service),
 ) -> ProjectService:
     return ProjectServiceImpl(
         project_repository, accelerator_repository, 
         university_repository, user_repository,
         stage_progress_repository, application_repository,
-        stage_repository, stage_answer_repository
+        stage_repository, stage_answer_repository,
+        message_service
     )
+
+def get_event_service(
+    event_repository: EventRepository = Depends(get_event_repository),
+    university_repository: UniversityRepository = Depends(get_university_repository),
+    user_repository: UserRepository = Depends(get_user_repository),
+) -> EventService:
+    return EventServiceImpl(event_repository, university_repository, user_repository)

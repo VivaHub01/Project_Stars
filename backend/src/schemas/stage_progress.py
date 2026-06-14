@@ -1,26 +1,34 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
+from typing import Optional, List
 from datetime import datetime
 import uuid
 
-from src.schemas.stage import StageResponse
+class StageAnswerReviewItem(BaseModel):
+    answer_id: int
+    status: str
+    comment: Optional[str] = None
 
+class StageReviewCreate(BaseModel):
+    status: str
+    comment: Optional[str] = None
+    answer_reviews: Optional[List[StageAnswerReviewItem]] = None
+
+class SupervisorReviewCreate(BaseModel):
+    status: str
+    comment: Optional[str] = None
 
 class StageProgressResponse(BaseModel):
     id: int
     application_id: int
+    project_id: Optional[int]
     stage_id: int
     status: str
-    supervisor_id: uuid.UUID | None = None
-    supervisor_comment: str | None = None
-    started_at: datetime | None = None
-    completed_at: datetime | None = None
-    stage: StageResponse | None = None
+    supervisor_id: Optional[uuid.UUID]
+    supervisor_comment: Optional[str]
+    started_at: Optional[datetime]
+    completed_at: Optional[datetime]
     created_at: datetime
     updated_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class SupervisorReviewCreate(BaseModel):
-    status: str
-    comment: str | None = None
+    
+    class Config:
+        from_attributes = True

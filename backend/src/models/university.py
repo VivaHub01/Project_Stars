@@ -54,3 +54,9 @@ class University(Base):
         foreign_keys="Message.university_id",
         back_populates="university"
     )
+
+    events: Mapped[List["Event"]] = relationship(
+        "Event",
+        back_populates="university",
+        cascade="all, delete-orphan"
+    )

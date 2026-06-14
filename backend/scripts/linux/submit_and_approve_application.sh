@@ -23,6 +23,13 @@ supervisors=$(curl -s -X GET "${API_URL}/university/${UNIVERSITY_SLUG}/superviso
     -H "Authorization: Bearer ${LEADER_TOKEN}")
 SUPERVISOR_ID=$(echo "$supervisors" | grep -o '"user_id":"[^"]*"' | head -1 | cut -d'"' -f4)
 
+if [ -z "$SUPERVISOR_ID" ]; then
+    echo -e "${RED}Supervisor ID не найден! Убедитесь, что supervisor добавлен в университет.${NC}"
+    exit 1
+fi
+
+echo -e "Supervisor ID: ${SUPERVISOR_ID}"
+
 # Подача заявки
 APPLY_URL="${API_URL}/university/${UNIVERSITY_SLUG}/accelerator/${ACCELERATOR_SLUG}/apply"
 application_response=$(curl -s -X POST "${APPLY_URL}" \
@@ -49,11 +56,28 @@ review_response=$(curl -s -X POST "${REVIEW_URL}" \
 if echo "$review_response" | grep -q '"message"'; then
     echo -e "${GREEN}Заявка одобрена!${NC}"
     
+    # Подождем немного, чтобы проект создался
+    sleep 2
+    
     # Проверка проекта
     leader_projects=$(curl -s -X GET "${API_URL}/projects/" -H "Authorization: Bearer ${LEADER_TOKEN}")
     project_id=$(echo "$leader_projects" | grep -o '"id":[0-9]*' | head -1 | cut -d':' -f2)
     project_name=$(echo "$leader_projects" | grep -o '"name":"[^"]*"' | head -1 | cut -d'"' -f4)
+    
+    if [ -z "$project_id" ]; then
+        echo -e "${RED}Проект не создан!${NC}"
+        exit 1
+    fi
+    
     echo -e "${GREEN}Проект создан: ${project_name} (ID: ${project_id})${NC}"
+    
+    add_member_response=$(curl -s -X POST "${API_URL}/projects/${project_id}/team" \
+        -H "Content-Type: application/json" \
+        -H "Authorization: Bearer ${LEADER_TOKEN}" \
+        -d "{\"user_email\":\"${LEADER_EMAIL}\",\"role\":\"leader\"}")
+    
+    echo -e "${GREEN}Leader добавлен в команду${NC}"
 else
     echo -e "${RED}Ошибка принятия заявки${NC}"
+    echo "$review_response"
 fi

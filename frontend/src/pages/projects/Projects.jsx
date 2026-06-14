@@ -20,6 +20,7 @@ const Projects = () => {
         try {
             setIsLoading(true);
             const data = await projectsAPI.getAllProjects();
+            console.log('Projects data:', data);
             setProjects(data);
         } catch (err) {
             console.error('Error fetching projects:', err);
@@ -61,9 +62,10 @@ const Projects = () => {
     };
 
     const getProgressPercent = (project) => {
-        if (!project.total_stages || project.total_stages === 0) return 0;
+        const total = project.total_stages || 0;
         const completed = project.completed_stages || 0;
-        return Math.round((completed / project.total_stages) * 100);
+        if (total === 0) return 0;
+        return Math.round((completed / total) * 100);
     };
 
     const statusFilters = [
@@ -144,6 +146,9 @@ const Projects = () => {
                 ) : (
                     filteredProjects.map(project => {
                         const progressPercent = getProgressPercent(project);
+                        const totalStages = project.total_stages || 0;
+                        const completedStages = project.completed_stages || 0;
+                        
                         return (
                             <div 
                                 key={project.id} 
@@ -177,11 +182,11 @@ const Projects = () => {
                                         </div>
                                         <div className="projects-meta-item">
                                             <span className="material-icons-sharp">flag</span>
-                                            <span>{project.completed_stages || 0}/{project.total_stages || 0} stages</span>
+                                            <span>{completedStages}/{totalStages} stages</span>
                                         </div>
                                     </div>
                                     
-                                    {(project.total_stages > 0) && (
+                                    {totalStages > 0 && (
                                         <div className="projects-progress">
                                             <div className="projects-progress-bar">
                                                 <div 

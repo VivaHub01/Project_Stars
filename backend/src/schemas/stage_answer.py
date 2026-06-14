@@ -13,6 +13,7 @@ class StageAnswerResponse(BaseModel):
     project_id: Optional[int]
     question_id: int
     value: Optional[str]
+    status: Optional[str]
     created_at: datetime
     updated_at: datetime
     

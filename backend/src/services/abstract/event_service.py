@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
 from typing import Optional, List
+from datetime import datetime
 from fastapi import UploadFile, Request
 import uuid
 
 from src.schemas.event import EventCreate, EventUpdate, EventResponse
-
 
 class EventService(ABC):
     @abstractmethod
@@ -12,23 +12,19 @@ class EventService(ABC):
         pass
 
     @abstractmethod
-    async def get_events(self, skip: int = 0, limit: int = 100, is_active: bool = True, request: Request = None) -> List[EventResponse]:
+    async def get_university_events(self, university_slug: str, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
         pass
 
     @abstractmethod
-    async def get_upcoming_events(self, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
+    async def get_upcoming_events(self, university_slug: str, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
         pass
 
     @abstractmethod
-    async def get_my_events(self, user_id: uuid.UUID, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
+    async def get_events_by_date_range(self, university_slug: str, start_date: datetime, end_date: datetime, request: Request = None) -> List[EventResponse]:
         pass
 
     @abstractmethod
-    async def get_my_created_events(self, user_id: uuid.UUID, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
-        pass
-
-    @abstractmethod
-    async def create_event(self, user_id: uuid.UUID, event_create: EventCreate, request: Request = None) -> EventResponse:
+    async def create_event(self, university_slug: str, user_id: uuid.UUID, event_create: EventCreate, request: Request = None) -> EventResponse:
         pass
 
     @abstractmethod

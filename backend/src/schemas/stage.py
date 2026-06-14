@@ -33,3 +33,15 @@ class StageResponse(StageBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class StageWithAnswersResponse(BaseModel):
+    id: int
+    name: str
+    status: str
+    order: int
+    description: Optional[str] = None
+    requires_supervisor_review: bool
+    questions: List[dict] = []
+    answers: List[dict] = []
+    
+    model_config = ConfigDict(from_attributes=True)

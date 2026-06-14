@@ -6,22 +6,21 @@ import uuid
 from src.models.event import Event
 from src.models.user import User
 
-
 class EventRepository(ABC):
     @abstractmethod
     async def get_by_id(self, event_id: uuid.UUID) -> Optional[Event]:
         pass
 
     @abstractmethod
-    async def get_all(self, skip: int = 0, limit: int = 100, is_active: bool = True, include_full: bool = False) -> List[Event]:
+    async def get_by_university(self, university_id: int, skip: int = 0, limit: int = 100) -> List[Event]:
         pass
 
     @abstractmethod
-    async def get_by_creator(self, creator_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[Event]:
+    async def get_upcoming(self, university_id: int, skip: int = 0, limit: int = 100) -> List[Event]:
         pass
 
     @abstractmethod
-    async def get_upcoming(self, skip: int = 0, limit: int = 100) -> List[Event]:
+    async def get_by_date_range(self, university_id: int, start_date: datetime, end_date: datetime) -> List[Event]:
         pass
 
     @abstractmethod
@@ -50,10 +49,6 @@ class EventRepository(ABC):
 
     @abstractmethod
     async def get_participants(self, event_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[User]:
-        pass
-
-    @abstractmethod
-    async def get_user_events(self, user_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[Event]:
         pass
 
     @abstractmethod

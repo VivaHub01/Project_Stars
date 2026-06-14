@@ -1,7 +1,10 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 import uuid
+
+from src.schemas.stage import StageWithAnswersResponse
+from src.schemas.stage_progress import StageProgressResponse
 
 class ProjectRenameRequest(BaseModel):
     name: str
@@ -46,6 +49,19 @@ class ProjectResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class StageWithAnswersResponse(BaseModel):
+    id: int
+    name: str
+    status: str
+    order: int
+    description: Optional[str] = None
+    requires_supervisor_review: bool
+    supervisor_comment: Optional[str] = None
+    questions: List[dict] = []
+    answers: List[dict] = []
+    
+    model_config = ConfigDict(from_attributes=True)
+
 class ProjectDetailResponse(BaseModel):
     id: int
     application_id: int
@@ -56,8 +72,9 @@ class ProjectDetailResponse(BaseModel):
     description: Optional[str]
     status: str
     current_stage_id: Optional[int]
-    accelerator: List[dict] = []
+    accelerator: List[StageWithAnswersResponse] = []
     team_members: List[TeamMemberResponse] = []
+    stage_progress: List[StageProgressResponse] = []
     created_at: datetime
     updated_at: datetime
     

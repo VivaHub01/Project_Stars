@@ -4,6 +4,7 @@ from src.schemas.project import (
     ProjectResponse, ProjectDetailResponse, ProjectUpdate, ProjectRenameRequest,
     AddTeamMemberRequest, TeamMemberResponse, SubmitStageAnswersRequest
 )
+from src.schemas.stage_progress import StageReviewCreate
 from src.schemas.user import UserResponse
 from src.services.abstract.project_service import ProjectService
 from src.dependencies.services import get_project_service
@@ -65,10 +66,19 @@ async def submit_project_stage(
 ):
     return await service.submit_stage_answers(project_id, current_user.id, data)
 
+@projects_router.post("/{project_id}/review-stage")
+async def review_project_stage(
+    project_id: int,
+    data: StageReviewCreate,
+    current_user: UserResponse = Depends(get_current_user),
+    service: ProjectService = Depends(get_project_service)
+):
+    return await service.review_stage(project_id, current_user.id, data)
+
 @projects_router.get("/{project_id}/team", response_model=List[TeamMemberResponse])
 async def get_team_members(
     project_id: int,
-    current_user: UserResponse = Depends(get_current_user),
+    _: UserResponse = Depends(get_current_user),
     service: ProjectService = Depends(get_project_service)
 ):
     return await service.get_team_members(project_id)

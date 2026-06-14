@@ -83,3 +83,15 @@ class SQLMessageRepository(MessageRepository):
             .where(Message.id == message_id)
         )
         return result.scalar_one_or_none()
+    
+    async def update_message_type(self, related_entity_type: str, related_entity_id: int, new_type: str):
+        await self._session.execute(
+            update(Message)
+            .where(
+                Message.related_entity_type == related_entity_type,
+                Message.related_entity_id == related_entity_id,
+                Message.message_type == 'stage_review'
+            )
+            .values(message_type=new_type)
+        )
+        await self._session.commit()

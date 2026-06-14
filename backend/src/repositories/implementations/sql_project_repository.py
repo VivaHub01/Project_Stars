@@ -149,4 +149,16 @@ class SQLProjectRepository(ProjectRepository):
             .join(project_team, User.id == project_team.c.user_id)
             .where(project_team.c.project_id == project_id)
         )
-        return result.all()
+        
+        team_members = []
+        for row in result.all():
+            user = row[0]
+            role = row[1]  
+            joined_at = row[2]
+            team_members.append({
+                "user": user,
+                "role": role,
+                "joined_at": joined_at
+            })
+        
+        return team_members

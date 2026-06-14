@@ -2,7 +2,7 @@ import api from './client';
 
 const projectsAPI = {
     getAllProjects: async () => {
-        const response = await api.get('/projects');
+        const response = await api.get('/projects/');
         return response.data;
     },
 
@@ -39,7 +39,12 @@ const projectsAPI = {
     getTeamMembers: async (projectId) => {
         const response = await api.get(`/projects/${projectId}/team`);
         return response.data;
-    }
+    },
+
+    reviewStage: async (projectId, data) => {
+    const response = await api.post(`/projects/${projectId}/review-stage`, data);
+    return response.data;
+    },
 };
 
 export default projectsAPI;

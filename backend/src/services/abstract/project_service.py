@@ -6,6 +6,7 @@ from src.schemas.project import (
     ProjectResponse, ProjectDetailResponse, ProjectUpdate,
     AddTeamMemberRequest, TeamMemberResponse, SubmitStageAnswersRequest
 )
+from src.schemas.stage_progress import StageReviewCreate
 
 
 class ProjectService(ABC):
@@ -39,6 +40,10 @@ class ProjectService(ABC):
 
     @abstractmethod
     async def submit_stage_answers(self, project_id: int, user_id: uuid.UUID, data: SubmitStageAnswersRequest):
+        pass
+
+    @abstractmethod
+    async def review_stage(self, project_id: int, supervisor_id: uuid.UUID, data: StageReviewCreate):
         pass
 
     @abstractmethod

@@ -71,6 +71,10 @@ class Settings(BaseSettings):
         return f"{self.UNIVERSITY_UPLOAD_DIR}/logos"
     
     @property
+    def EVENT_IMAGES_DIR(self) -> str:
+        return f"{self.UNIVERSITY_UPLOAD_DIR}/event_images"
+
+    @property
     def ssl_context(self):
         context = ssl.create_default_context()
         return context

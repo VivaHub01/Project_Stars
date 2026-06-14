@@ -12,6 +12,7 @@ class MessageType(str, enum.Enum):
     APPLICATION_REJECTED = "application_rejected"
     STAGE_COMPLETED = "stage_completed"
     STAGE_REVIEW = "stage_review"
+    STAGE_REJECTED = "stage_rejected"
     PROJECT_CREATED = "project_created"
     DIRECT = "direct"
 

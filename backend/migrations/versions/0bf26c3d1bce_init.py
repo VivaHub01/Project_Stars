@@ -1,8 +1,8 @@
 """init
 
-Revision ID: 56e3712f33e4
+Revision ID: 0bf26c3d1bce
 Revises: 
-Create Date: 2026-05-21 07:02:37.230370
+Create Date: 2026-06-14 18:08:33.811136
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '56e3712f33e4'
+revision: str = '0bf26c3d1bce'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -70,20 +70,27 @@ def upgrade() -> None:
     op.create_index(op.f('ix_accelerators_slug'), 'accelerators', ['slug'], unique=True)
     op.create_table('events',
     sa.Column('id', sa.UUID(), nullable=False),
+    sa.Column('university_id', sa.Integer(), nullable=False),
     sa.Column('title', sa.String(), nullable=False),
     sa.Column('description', sa.Text(), nullable=True),
     sa.Column('location', sa.String(), nullable=False),
     sa.Column('start_date', sa.DateTime(timezone=True), nullable=False),
     sa.Column('end_date', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('recurrence', sa.Enum('NONE', 'DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY', name='eventrecurrence'), nullable=False),
+    sa.Column('recurrence_days', sa.String(), nullable=True),
+    sa.Column('recurrence_end_date', sa.DateTime(timezone=True), nullable=True),
     sa.Column('max_participants', sa.Integer(), nullable=True),
     sa.Column('current_participants', sa.Integer(), nullable=False),
     sa.Column('is_active', sa.Boolean(), nullable=False),
-    sa.Column('is_cancelled', sa.Boolean(), nullable=False),
+    sa.Column('status', sa.Enum('DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED', name='eventstatus'), nullable=False),
     sa.Column('image_path', sa.String(), nullable=True),
+    sa.Column('color', sa.String(), nullable=True),
     sa.Column('created_by', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('materials', sa.Text(), nullable=True),
     sa.ForeignKeyConstraint(['created_by'], ['users.id'], ),
+    sa.ForeignKeyConstraint(['university_id'], ['universities.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('supervisors',
@@ -128,16 +135,16 @@ def upgrade() -> None:
     op.create_table('event_participants',
     sa.Column('event_id', sa.UUID(), nullable=False),
     sa.Column('user_id', sa.UUID(), nullable=False),
-    sa.Column('registered_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
-    sa.ForeignKeyConstraint(['event_id'], ['events.id'], ),
-    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
+    sa.Column('registered_at', sa.DateTime(timezone=True), nullable=True),
+    sa.ForeignKeyConstraint(['event_id'], ['events.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('event_id', 'user_id')
     )
     op.create_table('messages',
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('title', sa.String(), nullable=False),
     sa.Column('body', sa.String(), nullable=False),
-    sa.Column('message_type', sa.Enum('APPLICATION_SUBMITTED', 'APPLICATION_APPROVED', 'APPLICATION_REJECTED', 'STAGE_COMPLETED', 'STAGE_REVIEW', 'PROJECT_CREATED', 'DIRECT', name='messagetype'), nullable=False),
+    sa.Column('message_type', sa.Enum('APPLICATION_SUBMITTED', 'APPLICATION_APPROVED', 'APPLICATION_REJECTED', 'STAGE_COMPLETED', 'STAGE_REVIEW', 'STAGE_REJECTED', 'PROJECT_CREATED', 'DIRECT', name='messagetype'), nullable=False),
     sa.Column('status', sa.Enum('UNREAD', 'READ', name='messagestatus'), nullable=False),
     sa.Column('sender_id', sa.Uuid(), nullable=True),
     sa.Column('recipient_id', sa.Uuid(), nullable=True),
@@ -276,6 +283,8 @@ def upgrade() -> None:
     sa.Column('project_id', sa.Integer(), nullable=True),
     sa.Column('question_id', sa.Integer(), nullable=False),
     sa.Column('value', sa.String(), nullable=True),
+    sa.Column('status', sa.String(), nullable=True),
+    sa.Column('supervisor_comment', sa.String(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['application_id'], ['accelerator_applications.id'], ),

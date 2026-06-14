@@ -30,3 +30,7 @@ class MessageRepository(ABC):
     @abstractmethod
     async def get_message_by_id(self, message_id: uuid.UUID):
         pass
+
+    @abstractmethod
+    async def update_message_type(self, related_entity_type: str, related_entity_id: int, new_type: str):
+        pass

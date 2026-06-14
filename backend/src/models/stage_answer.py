@@ -12,6 +12,8 @@ class StageAnswer(Base):
     project_id: Mapped[Optional[int]] = mapped_column(ForeignKey('accelerator_projects.id'), nullable=True)
     question_id: Mapped[int] = mapped_column(ForeignKey('accelerator_questions.id'), nullable=False)
     value: Mapped[Optional[str]] = mapped_column(nullable=True)
+    status: Mapped[Optional[str]] = mapped_column(nullable=True)
+    supervisor_comment: Mapped[Optional[str]] = mapped_column(nullable=True)
     
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

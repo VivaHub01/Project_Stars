@@ -36,6 +36,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/src
+      - ./uploads:/src/uploads
     working_dir: /src
     networks:
       - app-network

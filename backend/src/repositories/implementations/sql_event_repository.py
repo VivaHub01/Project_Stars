@@ -8,7 +8,6 @@ from src.models.event import Event, event_participants
 from src.models.user import User
 from src.repositories.abstract.event_repository import EventRepository
 
-
 class SQLEventRepository(EventRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
@@ -19,38 +18,42 @@ class SQLEventRepository(EventRepository):
         )
         return result.scalar_one_or_none()
 
-    async def get_all(self, skip: int = 0, limit: int = 100, is_active: bool = True, include_full: bool = False) -> List[Event]:
-        query = select(Event).where(Event.is_active == is_active, Event.is_cancelled == False)
-        
-        if not include_full:
-            query = query.where(
-                or_(
-                    Event.max_participants.is_(None),
-                    Event.current_participants < Event.max_participants
-                )
-            )
-        
-        result = await self._session.execute(
-            query.order_by(Event.start_date.asc()).offset(skip).limit(limit)
-        )
-        return result.scalars().all()
-
-    async def get_by_creator(self, creator_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[Event]:
+    async def get_by_university(self, university_id: int, skip: int = 0, limit: int = 100) -> List[Event]:
         result = await self._session.execute(
             select(Event)
-            .where(Event.created_by == creator_id)
-            .order_by(Event.created_at.desc())
-            .offset(skip).limit(limit)
-        )
-        return result.scalars().all()
-
-    async def get_upcoming(self, skip: int = 0, limit: int = 100) -> List[Event]:
-        now = datetime.utcnow()
-        result = await self._session.execute(
-            select(Event)
-            .where(Event.start_date > now, Event.is_active == True, Event.is_cancelled == False)
+            .where(Event.university_id == university_id, Event.status == EventStatus.PUBLISHED)
             .order_by(Event.start_date.asc())
-            .offset(skip).limit(limit)
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
+
+    async def get_upcoming(self, university_id: int, skip: int = 0, limit: int = 100) -> List[Event]:
+        now = datetime.now(timezone.utc)
+        result = await self._session.execute(
+            select(Event)
+            .where(
+                Event.university_id == university_id,
+                Event.start_date > now,
+                Event.status == EventStatus.PUBLISHED,
+                Event.is_active == True
+            )
+            .order_by(Event.start_date.asc())
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
+
+    async def get_by_date_range(self, university_id: int, start_date: datetime, end_date: datetime) -> List[Event]:
+        result = await self._session.execute(
+            select(Event)
+            .where(
+                Event.university_id == university_id,
+                Event.start_date >= start_date,
+                Event.start_date <= end_date,
+                Event.status == EventStatus.PUBLISHED
+            )
+            .order_by(Event.start_date.asc())
         )
         return result.scalars().all()
 
@@ -132,16 +135,6 @@ class SQLEventRepository(EventRepository):
             select(User)
             .join(event_participants, event_participants.c.user_id == User.id)
             .where(event_participants.c.event_id == event_id)
-            .offset(skip).limit(limit)
-        )
-        return result.scalars().all()
-
-    async def get_user_events(self, user_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[Event]:
-        result = await self._session.execute(
-            select(Event)
-            .join(event_participants, event_participants.c.event_id == Event.id)
-            .where(event_participants.c.user_id == user_id)
-            .order_by(Event.start_date.asc())
             .offset(skip).limit(limit)
         )
         return result.scalars().all()

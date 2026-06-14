@@ -7,6 +7,10 @@ class StageAnswerRepository(ABC):
         pass
     
     @abstractmethod
+    async def update_answer(self, answer_id: int, update_data: dict):
+        pass
+    
+    @abstractmethod
     async def get_answers_by_application(self, application_id: int) -> List:
         pass
     
@@ -16,4 +20,8 @@ class StageAnswerRepository(ABC):
     
     @abstractmethod
     async def get_answer_by_id(self, answer_id: int):
+        pass
+    
+    @abstractmethod
+    async def get_answer_by_question(self, application_id: int, question_id: int):
         pass
