@@ -15,6 +15,9 @@ class MessageType(str, enum.Enum):
     STAGE_REJECTED = "stage_rejected"
     PROJECT_CREATED = "project_created"
     DIRECT = "direct"
+    STUDENT_APPLICATION_SUBMITTED = "student_application_submitted"
+    STUDENT_APPLICATION_APPROVED = "student_application_approved"
+    STUDENT_APPLICATION_REJECTED = "student_application_rejected"
 
 class MessageStatus(str, enum.Enum):
     UNREAD = "unread"

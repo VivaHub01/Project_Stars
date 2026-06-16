@@ -846,6 +846,62 @@
   margin-top: 1rem;
 }
 
+/* Студенческий статус - выравнивание по правому краю */
+.university-student-status {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem; /* Небольшой отступ снизу */
+  padding: 0.5rem 0;
+}
+
+.student-status-not-attached {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.student-status-pending,
+.student-status-rejected,
+.student-status-attached {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius-1);
+  font-weight: 500;
+}
+
+.student-status-pending {
+  background: rgba(255, 187, 85, 0.1);
+  color: var(--color-warning);
+}
+
+.student-status-rejected {
+  background: rgba(255, 71, 87, 0.1);
+  color: var(--color-danger);
+}
+
+.student-status-attached {
+  background: rgba(46, 213, 115, 0.1);
+  color: var(--color-success);
+}
+
+.student-status-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius-1);
+  color: var(--color-dark-variant);
+}
+
+.student-status-loading .material-icons-sharp {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 768px) {
   .university-logo-overlay {
     width: 60px;

@@ -14,6 +14,8 @@ from src.api.application_form import application_form_router
 from src.api.projects import projects_router
 from src.api.message import message_router
 from src.api.events import events_router
+from src.api.university_students import student_router
+from src.api.analytics import analytics_router
 from src.core.config import settings
 
 api_router = APIRouter(prefix=settings.API_PREFIX)
@@ -32,4 +34,6 @@ api_router.include_router(stage_progress_router)
 api_router.include_router(projects_router)
 api_router.include_router(message_router)
 api_router.include_router(events_router)
+api_router.include_router(student_router)
+api_router.include_router(analytics_router)
 api_router.include_router(dev_router)

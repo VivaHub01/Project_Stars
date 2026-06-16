@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import useRoleCheck from '../hooks/useRoleCheck';
 import { useAuth } from '../hooks/useAuth';
 import messagesAPI from '../api/messages';
@@ -8,7 +8,6 @@ import '../styles/components/Sidebar.css';
 
 const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
     const [unreadCount, setUnreadCount] = useState(0);
-    const location = useLocation();
     const {
         isSuperAdmin,
         isAdmin,
@@ -19,17 +18,6 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
     } = useRoleCheck();
     
     const { logout } = useAuth();
-    
-    const getUniversitySlug = () => {
-        const pathParts = location.pathname.split('/');
-        const universityIndex = pathParts.indexOf('university');
-        if (universityIndex !== -1 && pathParts[universityIndex + 1]) {
-            return pathParts[universityIndex + 1];
-        }
-        return null;
-    };
-
-    const universitySlug = getUniversitySlug();
 
     const fetchUnreadCount = async () => {
         try {
@@ -112,133 +100,45 @@ const Sidebar = ({ isSidebarVisible, toggleSidebar }) => {
             </div>
 
             <div className="sidebar">
-                {isUser && (
-                    <>
-                        <NavLink to="/applications" end>
-                            <span className="material-icons-sharp">assignment</span>
-                            <h3>Applications</h3>
-                        </NavLink>
-                        <NavLink to="/profile">
-                            <span className="material-icons-sharp">person</span>
-                            <h3>Profile</h3>
-                        </NavLink>
-                        <NavLink to="/projects">
-                            <span className="material-icons-sharp">folder</span>
-                            <h3>Projects</h3>
-                        </NavLink>
-                        <NavLink to="/messages">
-                            <span className="material-icons-sharp">mail_outline</span>
-                            <h3>Message</h3>
-                            {unreadCount > 0 && (
-                                <span className="message-count">{unreadCount}</span>
-                            )}
-                        </NavLink>
-                        <NavLink to="/universities">
-                            <span className="material-icons-sharp">school</span>
-                            <h3>Universities</h3>
-                        </NavLink>
-                        {universitySlug && (
-                            <NavLink to={`/university/${universitySlug}/events`}>
-                                <span className="material-icons-sharp">event</span>
-                                <h3>Events</h3>
-                            </NavLink>
-                        )}
-                        <NavLink to="#" onClick={handleLogout} className="logout-link">
-                            <span className="material-icons-sharp">logout</span>
-                            <h3>Logout</h3>
-                        </NavLink>
-                    </>
-                )}
+                {/* Общие ссылки для всех авторизованных пользователей */}
+                <NavLink to="/profile">
+                    <span className="material-icons-sharp">person</span>
+                    <h3>Profile</h3>
+                </NavLink>
+                <NavLink to="/projects">
+                    <span className="material-icons-sharp">folder</span>
+                    <h3>Projects</h3>
+                </NavLink>
+                <NavLink to="/messages">
+                    <span className="material-icons-sharp">mail_outline</span>
+                    <h3>Messages</h3>
+                    {unreadCount > 0 && (
+                        <span className="message-count">{unreadCount}</span>
+                    )}
+                </NavLink>
+                <NavLink to="/universities">
+                    <span className="material-icons-sharp">school</span>
+                    <h3>Universities</h3>
+                </NavLink>
+                <NavLink to="/events">
+                    <span className="material-icons-sharp">event</span>
+                    <h3>Events</h3>
+                </NavLink>
 
-                {isSuperVisor && (
-                    <>
-                        <NavLink to="/applications" end>
-                            <span className="material-icons-sharp">assignment</span>
-                            <h3>Applications</h3>
-                        </NavLink>
-                        <NavLink to="/profile">
-                            <span className="material-icons-sharp">person</span>
-                            <h3>Profile</h3>
-                        </NavLink>
-                        <NavLink to="/projects">
-                            <span className="material-icons-sharp">folder</span>
-                            <h3>Projects</h3>
-                        </NavLink>
-                        <NavLink to="/messages">
-                            <span className="material-icons-sharp">mail_outline</span>
-                            <h3>Message</h3>
-                            {unreadCount > 0 && (
-                                <span className="message-count">{unreadCount}</span>
-                            )}
-                        </NavLink>
-                        <NavLink to="/universities">
-                            <span className="material-icons-sharp">school</span>
-                            <h3>Universities</h3>
-                        </NavLink>
-                        {universitySlug && (
-                            <NavLink to={`/university/${universitySlug}/events`}>
-                                <span className="material-icons-sharp">event</span>
-                                <h3>Events</h3>
-                            </NavLink>
-                        )}
-                        <NavLink to="#" onClick={handleLogout} className="logout-link">
-                            <span className="material-icons-sharp">logout</span>
-                            <h3>Logout</h3>
-                        </NavLink>
-                    </>
-                )}
-
+                {/* Ссылки для администраторов */}
                 {(isAdmin || isSuperAdmin) && (
                     <>
-                        <NavLink to="/dashboard" end>
-                            <span className="material-icons-sharp">dashboard</span>
-                            <h3>Dashboard</h3>
-                        </NavLink>
-                        {isSuperAdmin && (
-                            <NavLink to="/admin-users">
-                                <span className="material-icons-sharp">admin_panel_settings</span>
-                                <h3>Admin Users</h3>
-                            </NavLink>
-                        )}
-                        <NavLink to="/customers">
-                            <span className="material-icons-sharp">person</span>
-                            <h3>Customers</h3>
-                        </NavLink>
                         <NavLink to="/analytics">
                             <span className="material-icons-sharp">insights</span>
                             <h3>Analytics</h3>
                         </NavLink>
-                        <NavLink to="/messages">
-                            <span className="material-icons-sharp">mail_outline</span>
-                            <h3>Message</h3>
-                            {unreadCount > 0 && (
-                                <span className="message-count">{unreadCount}</span>
-                            )}
-                        </NavLink>
-                        <NavLink to="/reports">
-                            <span className="material-icons-sharp">assessment</span>
-                            <h3>Reports</h3>
-                        </NavLink>
-                        <NavLink to="/settings">
-                            <span className="material-icons-sharp">settings</span>
-                            <h3>Settings</h3>
-                        </NavLink>
-                        <NavLink to="/universities">
-                            <span className="material-icons-sharp">account_balance</span>
-                            <h3>Universities</h3>
-                        </NavLink>
-                        {universitySlug && (
-                            <NavLink to={`/university/${universitySlug}/events`}>
-                                <span className="material-icons-sharp">event</span>
-                                <h3>Events</h3>
-                            </NavLink>
-                        )}
-                        <NavLink to="/logout" onClick={handleLogout} className="logout-link" end>
-                            <span className="material-icons-sharp">logout</span>
-                            <h3>Logout</h3>
-                        </NavLink>
                     </>
                 )}
+
+                <NavLink to="#" onClick={handleLogout} className="logout-link">
+                    <span className="material-icons-sharp">logout</span>
+                    <h3>Logout</h3>
+                </NavLink>
             </div>
         </aside>
     );

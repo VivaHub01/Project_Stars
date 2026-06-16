@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 import uuid
 
+from src.models.project import Project
+
 class ProjectRepository(ABC):
     @abstractmethod
     async def create(self, data: dict):
@@ -11,6 +13,18 @@ class ProjectRepository(ABC):
     async def get_by_id(self, project_id: int):
         pass
     
+    @abstractmethod
+    async def get_all(self) -> List[Project]:
+        pass
+
+    @abstractmethod
+    async def get_by_university(self, university_id: int) -> List[Project]:
+        pass
+
+    @abstractmethod
+    async def get_by_supervisor(self, supervisor_id: uuid.UUID) -> List[Project]:
+        pass
+
     @abstractmethod
     async def get_accelerator_projects(self, accelerator_id: int) -> List:
         pass

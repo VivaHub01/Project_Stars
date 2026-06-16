@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import universitiesAPI from '../../api/universities';
 import acceleratorsAPI from '../../api/accelerator';
 import applicationFormAPI from '../../api/applicationForm';
+import universityStudentsAPI from '../../api/universityStudents';
 import useRoleCheck from '../../hooks/useRoleCheck';
 import ImageRectCropper from '../../components/common/ImageRectCropper';
 import '../../styles/pages/universities/university.css';
@@ -39,6 +40,21 @@ const University = () => {
     is_active: false
   });
 
+  // Состояния для студенческой заявки
+  const [studentStatus, setStudentStatus] = useState(null);
+  const [showApplicationForm, setShowApplicationForm] = useState(false);
+  const [applicationData, setApplicationData] = useState({
+    email: '',
+    name: '',
+    surname: '',
+    patronymic: '',
+    phone_number: '',
+    group: '',
+    direction_of_training: ''
+  });
+  const [applying, setApplying] = useState(false);
+  const [profile, setProfile] = useState(null);
+
   const { isAdmin, isSuperAdmin, isLoading: roleLoading } = useRoleCheck();
   const canEdit = isAdmin || isSuperAdmin;
 
@@ -46,6 +62,8 @@ const University = () => {
     if (slug) {
       fetchUniversity();
       fetchAccelerators();
+      fetchStudentStatus();
+      fetchProfile();
     }
   }, [slug]);
 
@@ -93,7 +111,32 @@ const University = () => {
     }
   };
 
-  // Фильтрация акселераторов: обычные пользователи видят только активные
+  const fetchStudentStatus = async () => {
+    try {
+      const data = await universityStudentsAPI.getUserUniversityStatus(slug);
+      setStudentStatus(data);
+    } catch (err) {
+      console.error('Error fetching student status:', err);
+      // Показываем кнопку, если статус не загружен
+      setStudentStatus({
+        is_attached: false,
+        status: null,
+        university_slug: null,
+        university_name: null
+      });
+    }
+  };
+
+  const fetchProfile = async () => {
+    try {
+      const { default: usersAPI } = await import('../../api/users');
+      const data = await usersAPI.getCurrentUser();
+      setProfile(data);
+    } catch (err) {
+      console.error('Error fetching profile:', err);
+    }
+  };
+
   const visibleAccelerators = canEdit 
     ? accelerators 
     : accelerators.filter(acc => acc.is_active);
@@ -248,10 +291,6 @@ const University = () => {
       await fetchAccelerators();
       setIsCreatingAccelerator(false);
       setError(null);
-
-      setTimeout(() => {
-        navigate(`/university/${slug}/accelerator/${created.slug}/application`);
-      }, 300);
     } catch (err) {
       console.error('Error creating accelerator:', err);
       setError(err.response?.data?.detail || 'Failed to create accelerator');
@@ -325,6 +364,41 @@ const University = () => {
       navigate(`/university/${slug}/accelerator/${accelerator.slug}/application`);
     } else {
       navigate(`/university/${slug}/accelerator/${accelerator.slug}/apply`);
+    }
+  };
+
+  // Обработчики для студенческой заявки
+  const handleApplyClick = () => {
+    // Заполняем форму данными из профиля
+    setApplicationData({
+      email: profile?.email || '',
+      name: profile?.name || '',
+      surname: profile?.surname || '',
+      patronymic: profile?.patronymic || '',
+      phone_number: profile?.phone_number || '',
+      group: profile?.group || '',
+      direction_of_training: profile?.direction_of_training || ''
+    });
+    setShowApplicationForm(true);
+  };
+
+  const handleApplicationInputChange = (e) => {
+    const { name, value } = e.target;
+    setApplicationData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmitApplication = async () => {
+    try {
+      setApplying(true);
+      await universityStudentsAPI.applyToUniversity(slug, applicationData);
+      setShowApplicationForm(false);
+      await fetchStudentStatus();
+      setSuccess('Заявка успешно подана! Ожидайте одобрения супервайзера.');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Ошибка при подаче заявки');
+    } finally {
+      setApplying(false);
     }
   };
 
@@ -404,6 +478,154 @@ const University = () => {
           </button>
         )}
       </div>
+
+      {/* Студенческий статус */}
+      <div className="university-student-status">
+        {!studentStatus ? (
+          <div className="student-status-loading">
+            <span className="material-icons-sharp">hourglass_empty</span>
+            <span>Загрузка статуса...</span>
+          </div>
+        ) : (
+          <>
+            {!studentStatus.is_attached && !studentStatus.status && (
+              <div className="student-status-not-attached">
+                <button className="profile-edit-btn" onClick={handleApplyClick}>
+                  <span className="material-icons-sharp">person_add</span>
+                  Подать заявку на прикрепление
+                </button>
+              </div>
+            )}
+            
+            {studentStatus.status === 'pending' && (
+              <div className="student-status-pending">
+                <span className="material-icons-sharp">hourglass_empty</span>
+                <span>Заявка на рассмотрении</span>
+              </div>
+            )}
+            
+            {studentStatus.status === 'rejected' && (
+              <div className="student-status-rejected">
+                <span className="material-icons-sharp">cancel</span>
+                <span>Заявка отклонена</span>
+              </div>
+            )}
+            
+            {studentStatus.is_attached && (
+              <div className="student-status-attached">
+                <span className="material-icons-sharp">check_circle</span>
+                <span>Вы прикреплены к университету</span>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Модальное окно подачи заявки */}
+      {showApplicationForm && (
+        <div className="modal-overlay" onClick={() => setShowApplicationForm(false)}>
+          <div className="modal-content application-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Подать заявку на прикрепление</h3>
+              <button className="modal-close" onClick={() => setShowApplicationForm(false)}>
+                <span className="material-icons-sharp">close</span>
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="application-form">
+                <div className="form-group">
+                  <label>Email *</label>
+                  <input
+                    type="email"
+                    name="email"
+                    value={applicationData.email}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Имя *</label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={applicationData.name}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Фамилия *</label>
+                  <input
+                    type="text"
+                    name="surname"
+                    value={applicationData.surname}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Отчество</label>
+                  <input
+                    type="text"
+                    name="patronymic"
+                    value={applicationData.patronymic}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Телефон *</label>
+                  <input
+                    type="tel"
+                    name="phone_number"
+                    value={applicationData.phone_number}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Группа *</label>
+                  <input
+                    type="text"
+                    name="group"
+                    value={applicationData.group}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Направление подготовки *</label>
+                  <input
+                    type="text"
+                    name="direction_of_training"
+                    value={applicationData.direction_of_training}
+                    onChange={handleApplicationInputChange}
+                    className="form-input"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button className="profile-cancel-btn" onClick={() => setShowApplicationForm(false)}>
+                Отмена
+              </button>
+              <button 
+                className="profile-save-btn" 
+                onClick={handleSubmitApplication}
+                disabled={applying}
+              >
+                {applying ? 'Отправка...' : 'Отправить заявку'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {canEdit && !isEditing && (
         <div className="university-admin-controls">

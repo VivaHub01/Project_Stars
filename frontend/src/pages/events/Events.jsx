@@ -1,7 +1,10 @@
+// frontend/src/pages/events/Events.jsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import EventCalendar from '../../components/events/EventCalendar';
 import eventsAPI from '../../api/events';
 import universitiesAPI from '../../api/universities';
+import universityStudentsAPI from '../../api/universityStudents';
 import useRoleCheck from '../../hooks/useRoleCheck';
 import '../../styles/pages/events/events.css';
 
@@ -13,12 +16,11 @@ const Events = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const [viewMode, setViewMode] = useState('list'); // 'list', 'calendar'
+  const [viewMode, setViewMode] = useState('list');
+  
+  // Состояния для формы
   const [isCreating, setIsCreating] = useState(false);
   const [editingEventId, setEditingEventId] = useState(null);
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [participants, setParticipants] = useState([]);
-  const [showParticipants, setShowParticipants] = useState(false);
   const [eventForm, setEventForm] = useState({
     title: '',
     description: '',
@@ -31,14 +33,26 @@ const Events = () => {
     recurrence_end_date: '',
     color: '#7380ec',
     is_active: true,
-    status: 'published'
+    status: 'published',
+    visibility: 'public'
   });
   const [recurrenceDays, setRecurrenceDays] = useState([]);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [registering, setRegistering] = useState(false);
+  
+  // Состояния для участников
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [participants, setParticipants] = useState([]);
+  const [showParticipants, setShowParticipants] = useState(false);
+  
+  // Состояния для календаря
+  const [selectedDay, setSelectedDay] = useState(null);
+  const [dayEvents, setDayEvents] = useState([]);
+  
+  // Состояния для пользователя
   const [currentUser, setCurrentUser] = useState(null);
+  const [studentStatus, setStudentStatus] = useState(null);
+  const [registering, setRegistering] = useState(false);
 
   const { isSuperVisor, isAdmin, isSuperAdmin, isLoading: roleLoading } = useRoleCheck();
   const canManageEvents = isSuperVisor || isAdmin || isSuperAdmin;
@@ -54,26 +68,107 @@ const Events = () => {
     { value: 6, label: 'Суббота' }
   ];
 
+  // Функция проверки доступа к событию
+  const canViewEvent = useCallback((event) => {
+    // Если событие публичное - всегда показываем
+    if (event.visibility === 'public' || !event.visibility) {
+      return true;
+    }
+    // Если событие университетское - проверяем привязку
+    if (event.visibility === 'university') {
+      // Если нет статуса студента - скрываем (кроме админов)
+      if (!studentStatus) {
+        return canManageEvents;
+      }
+      // Проверяем привязку к университету
+      return studentStatus.is_attached && 
+             studentStatus.university_slug === event.university_slug;
+    }
+    return false;
+  }, [studentStatus, canManageEvents]);
+
+  // Загрузка данных
   useEffect(() => {
+    fetchCurrentUser();
+    fetchStudentStatus();
+    
     if (slug) {
       fetchUniversity();
       fetchEvents();
+    } else {
+      fetchAllEvents();
     }
   }, [slug]);
 
   useEffect(() => {
-    // Получить текущего пользователя
-    const getUser = async () => {
-      try {
-        const { default: usersAPI } = await import('../../api/users');
-        const user = await usersAPI.getCurrentUser();
-        setCurrentUser(user);
-      } catch (err) {
-        console.error('Error getting current user:', err);
-      }
-    };
-    getUser();
-  }, []);
+    if (selectedDay) {
+      const dateStr = selectedDay.toISOString().split('T')[0];
+      console.log('📅 Выбранный день:', dateStr);
+      
+      const eventsForDay = events.filter(event => {
+        const start = new Date(event.start_date);
+        const end = new Date(event.end_date);
+        
+        // ВАЖНО: используем UTC методы для сравнения
+        const startDay = new Date(Date.UTC(
+          start.getUTCFullYear(),
+          start.getUTCMonth(),
+          start.getUTCDate()
+        ));
+        const endDay = new Date(Date.UTC(
+          end.getUTCFullYear(),
+          end.getUTCMonth(),
+          end.getUTCDate()
+        ));
+        const selectedDayDate = new Date(Date.UTC(
+          selectedDay.getFullYear(),
+          selectedDay.getMonth(),
+          selectedDay.getDate()
+        ));
+        
+        const isInRange = selectedDayDate >= startDay && selectedDayDate <= endDay;
+        const canView = canViewEvent(event);
+        
+        console.log(`📌 Событие ${event.title}:`, {
+          start: event.start_date,
+          end: event.end_date,
+          startDay: startDay.toISOString().split('T')[0],
+          endDay: endDay.toISOString().split('T')[0],
+          selectedDay: dateStr,
+          isInRange,
+          canView
+        });
+        
+        return isInRange && canView;
+      });
+      
+      console.log('📋 События для дня:', eventsForDay);
+      setDayEvents(eventsForDay);
+    } else {
+      setDayEvents([]);
+    }
+  }, [selectedDay, events, canViewEvent]);
+
+  // Функции загрузки данных
+  const fetchCurrentUser = async () => {
+    try {
+      const { default: usersAPI } = await import('../../api/users');
+      const user = await usersAPI.getCurrentUser();
+      setCurrentUser(user);
+    } catch (err) {
+      console.error('Error getting current user:', err);
+    }
+  };
+
+  const fetchStudentStatus = async () => {
+    try {
+      const data = await universityStudentsAPI.getUserStatus();
+      setStudentStatus(data || { is_attached: false, status: null });
+    } catch (err) {
+      console.error('Error fetching student status:', err);
+      setStudentStatus({ is_attached: false, status: null });
+    }
+  };
 
   const fetchUniversity = async () => {
     try {
@@ -89,6 +184,7 @@ const Events = () => {
       setLoading(true);
       const data = await eventsAPI.getUniversityEvents(slug);
       setEvents(data);
+      setError(null);
     } catch (err) {
       console.error('Error fetching events:', err);
       setError('Failed to load events');
@@ -97,26 +193,74 @@ const Events = () => {
     }
   };
 
+  const fetchAllEvents = async () => {
+    try {
+      setLoading(true);
+      const data = await eventsAPI.getAllEvents();
+      setEvents(data);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching events:', err);
+      setError('Failed to load events');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Получение метки повторения
+  const getRecurrenceLabel = (recurrence) => {
+    const labels = {
+      none: 'Не повторяется',
+      daily: 'Ежедневно',
+      weekly: 'Еженедельно',
+      biweekly: 'Раз в две недели',
+      monthly: 'Ежемесячно'
+    };
+    return labels[recurrence] || recurrence;
+  };
+
+  // Форматирование даты
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  // Получение статуса события
+  const getStatusBadge = (event) => {
+    if (event.status === 'cancelled') {
+      return <span className="event-status-badge cancelled">Отменено</span>;
+    }
+    if (event.status === 'completed') {
+      return <span className="event-status-badge completed">Завершено</span>;
+    }
+    if (event.status === 'draft') {
+      return <span className="event-status-badge draft">Черновик</span>;
+    }
+    if (isEventFull(event)) {
+      return <span className="event-status-badge full">Мест нет</span>;
+    }
+    return <span className="event-status-badge active">Активно</span>;
+  };
+
+  const isEventFull = (event) => {
+    return event.max_participants && event.current_participants >= event.max_participants;
+  };
+
+  const isUserRegistered = (event) => {
+    return event.participants?.some(p => p.id === currentUser?.id);
+  };
+
+  // Обработчики формы
   const handleCreateClick = () => {
     setIsCreating(true);
     setEditingEventId(null);
-    setEventForm({
-      title: '',
-      description: '',
-      location: '',
-      start_date: '',
-      end_date: '',
-      max_participants: '',
-      recurrence: 'none',
-      recurrence_days: [],
-      recurrence_end_date: '',
-      color: '#7380ec',
-      is_active: true,
-      status: 'published'
-    });
-    setRecurrenceDays([]);
-    setImageFile(null);
-    setImagePreview(null);
+    resetForm();
   };
 
   const handleEditClick = (event) => {
@@ -134,7 +278,8 @@ const Events = () => {
       recurrence_end_date: event.recurrence_end_date || '',
       color: event.color || '#7380ec',
       is_active: event.is_active,
-      status: event.status
+      status: event.status,
+      visibility: event.visibility || 'public'
     });
     setRecurrenceDays(event.recurrence_days || []);
     setImagePreview(eventsAPI.getEventImageUrl(event.id));
@@ -144,6 +289,10 @@ const Events = () => {
   const handleCancelEdit = () => {
     setEditingEventId(null);
     setIsCreating(false);
+    resetForm();
+  };
+
+  const resetForm = () => {
     setEventForm({
       title: '',
       description: '',
@@ -156,7 +305,8 @@ const Events = () => {
       recurrence_end_date: '',
       color: '#7380ec',
       is_active: true,
-      status: 'published'
+      status: 'published',
+      visibility: 'public'
     });
     setRecurrenceDays([]);
     setImageFile(null);
@@ -165,11 +315,10 @@ const Events = () => {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
-    if (type === 'checkbox') {
-      setEventForm(prev => ({ ...prev, [name]: checked }));
-    } else {
-      setEventForm(prev => ({ ...prev, [name]: value }));
-    }
+    setEventForm(prev => ({ 
+      ...prev, 
+      [name]: type === 'checkbox' ? checked : value 
+    }));
   };
 
   const handleDayToggle = (day) => {
@@ -196,37 +345,16 @@ const Events = () => {
 
   const handleCreateEvent = async () => {
     try {
-      // Валидация
-      if (!eventForm.title.trim()) {
-        setError('Название события обязательно');
-        return;
-      }
-      if (!eventForm.location.trim()) {
-        setError('Место проведения обязательно');
-        return;
-      }
-      if (!eventForm.start_date || !eventForm.end_date) {
-        setError('Дата начала и окончания обязательны');
-        return;
+      if (!validateForm()) return;
+
+      const eventData = prepareEventData();
+      let createdEvent;
+      if (slug) {
+        createdEvent = await eventsAPI.createEvent(slug, eventData);
+      } else {
+        createdEvent = await eventsAPI.createEvent(eventData);
       }
 
-      const startDate = new Date(eventForm.start_date);
-      const endDate = new Date(eventForm.end_date);
-      if (startDate >= endDate) {
-        setError('Дата окончания должна быть позже даты начала');
-        return;
-      }
-
-      const eventData = {
-        ...eventForm,
-        recurrence_days: recurrenceDays.length > 0 ? recurrenceDays : null,
-        max_participants: eventForm.max_participants ? parseInt(eventForm.max_participants) : null,
-        recurrence_end_date: eventForm.recurrence_end_date || null
-      };
-
-      const createdEvent = await eventsAPI.createEvent(slug, eventData);
-
-      // Загрузить изображение, если выбрано
       if (imageFile) {
         await eventsAPI.uploadEventImage(createdEvent.id, imageFile);
       }
@@ -243,37 +371,11 @@ const Events = () => {
 
   const handleUpdateEvent = async () => {
     try {
-      // Валидация
-      if (!eventForm.title.trim()) {
-        setError('Название события обязательно');
-        return;
-      }
-      if (!eventForm.location.trim()) {
-        setError('Место проведения обязательно');
-        return;
-      }
-      if (!eventForm.start_date || !eventForm.end_date) {
-        setError('Дата начала и окончания обязательны');
-        return;
-      }
+      if (!validateForm()) return;
 
-      const startDate = new Date(eventForm.start_date);
-      const endDate = new Date(eventForm.end_date);
-      if (startDate >= endDate) {
-        setError('Дата окончания должна быть позже даты начала');
-        return;
-      }
-
-      const eventData = {
-        ...eventForm,
-        recurrence_days: recurrenceDays.length > 0 ? recurrenceDays : null,
-        max_participants: eventForm.max_participants ? parseInt(eventForm.max_participants) : null,
-        recurrence_end_date: eventForm.recurrence_end_date || null
-      };
-
+      const eventData = prepareEventData();
       await eventsAPI.updateEvent(editingEventId, eventData);
 
-      // Загрузить изображение, если выбрано
       if (imageFile) {
         await eventsAPI.uploadEventImage(editingEventId, imageFile);
       }
@@ -288,6 +390,40 @@ const Events = () => {
     }
   };
 
+  const validateForm = () => {
+    if (!eventForm.title.trim()) {
+      setError('Название события обязательно');
+      return false;
+    }
+    if (!eventForm.location.trim()) {
+      setError('Место проведения обязательно');
+      return false;
+    }
+    if (!eventForm.start_date || !eventForm.end_date) {
+      setError('Дата начала и окончания обязательны');
+      return false;
+    }
+
+    const startDate = new Date(eventForm.start_date);
+    const endDate = new Date(eventForm.end_date);
+    if (startDate >= endDate) {
+      setError('Дата окончания должна быть позже даты начала');
+      return false;
+    }
+    return true;
+  };
+
+  const prepareEventData = () => {
+    return {
+      ...eventForm,
+      recurrence_days: recurrenceDays.length > 0 ? recurrenceDays : null,
+      max_participants: eventForm.max_participants ? parseInt(eventForm.max_participants) : null,
+      recurrence_end_date: eventForm.recurrence_end_date || null
+    };
+  };
+
+// В Events.jsx, замените функцию handleDeleteEvent на:
+
   const handleDeleteEvent = async (eventId) => {
     if (!window.confirm('Вы уверены, что хотите удалить это событие?')) return;
 
@@ -295,9 +431,16 @@ const Events = () => {
       await eventsAPI.deleteEvent(eventId);
       setSuccess('Событие успешно удалено!');
       setTimeout(() => setSuccess(null), 3000);
-      await fetchEvents();
+      await fetchEvents(); // Перезагружаем список событий
     } catch (err) {
-      setError('Ошибка при удалении события');
+      if (err.response?.status === 404) {
+        // Событие уже удалено, просто обновляем список
+        setSuccess('Событие уже было удалено');
+        setTimeout(() => setSuccess(null), 2000);
+        await fetchEvents();
+      } else {
+        setError('Ошибка при удалении события: ' + (err.response?.data?.detail || err.message));
+      }
     }
   };
 
@@ -346,50 +489,15 @@ const Events = () => {
     setParticipants([]);
   };
 
-  const isUserRegistered = (event) => {
-    return event.participants?.some(p => p.id === currentUser?.id);
+  // Обработчики для календаря
+  const handleCalendarDayClick = (date) => {
+    setSelectedDay(date);
   };
 
-  const isEventFull = (event) => {
-    return event.max_participants && event.current_participants >= event.max_participants;
-  };
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('ru-RU', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  const getStatusBadge = (event) => {
-    if (event.status === 'cancelled') {
-      return <span className="event-status-badge cancelled">Отменено</span>;
-    }
-    if (event.status === 'completed') {
-      return <span className="event-status-badge completed">Завершено</span>;
-    }
-    if (event.status === 'draft') {
-      return <span className="event-status-badge draft">Черновик</span>;
-    }
-    if (isEventFull(event)) {
-      return <span className="event-status-badge full">Мест нет</span>;
-    }
-    return <span className="event-status-badge active">Активно</span>;
-  };
-
-  const getRecurrenceLabel = (recurrence) => {
-    const labels = {
-      none: 'Не повторяется',
-      daily: 'Ежедневно',
-      weekly: 'Еженедельно',
-      biweekly: 'Раз в две недели',
-      monthly: 'Ежемесячно'
-    };
-    return labels[recurrence] || recurrence;
+  const handleCalendarEventClick = (event) => {
+    // Показываем детали события или переходим на страницу события
+    console.log('Event clicked:', event);
+    // Можно открыть модалку или перейти на страницу события
   };
 
   if (loading || roleLoading) {
@@ -424,7 +532,7 @@ const Events = () => {
         <div className="events-header">
           <div>
             <h2>События</h2>
-            <p className="events-subtitle">{university?.name}</p>
+            <p className="events-subtitle">{university?.name || 'Все университеты'}</p>
           </div>
           <div className="events-header-actions">
             <div className="events-view-toggle">
@@ -545,6 +653,19 @@ const Events = () => {
               </div>
 
               <div className="form-group">
+                <label>Видимость</label>
+                <select
+                  name="visibility"
+                  value={eventForm.visibility}
+                  onChange={handleInputChange}
+                  className="form-input"
+                >
+                  <option value="public">Публичное</option>
+                  <option value="university">Только для университета</option>
+                </select>
+              </div>
+
+              <div className="form-group">
                 <label>Повторение</label>
                 <select
                   name="recurrence"
@@ -655,7 +776,7 @@ const Events = () => {
                 <p>Нет событий</p>
               </div>
             ) : (
-              events.map(event => (
+              events.filter(canViewEvent).map(event => (
                 <div key={event.id} className="event-card" style={{ borderLeftColor: event.color || '#7380ec' }}>
                   <div className="event-card-header">
                     <div className="event-card-info">
@@ -706,7 +827,7 @@ const Events = () => {
                         </button>
                       </>
                     )}
-                    {event.status === 'published' && event.is_active && !isEventFull(event) && (
+                    {event.status === 'published' && event.is_active && !isEventFull(event) && canViewEvent(event) && (
                       <button 
                         className="event-action-btn register"
                         onClick={() => handleRegisterForEvent(event.id)}
@@ -732,8 +853,105 @@ const Events = () => {
 
         {/* Календарь */}
         {viewMode === 'calendar' && (
-          <div className="events-calendar">
-            <p className="text-muted">Календарь будет реализован позже</p>
+          <div className="calendar-section">
+            <EventCalendar 
+              events={events.filter(canViewEvent)}
+              onEventClick={handleCalendarEventClick}
+              onDayClick={handleCalendarDayClick}
+            />
+            
+            {/* Список событий выбранного дня */}
+            {selectedDay && (
+              <div className="day-events-section">
+                <div className="day-events-header">
+                  <h3>События {selectedDay.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</h3>
+                  <button className="day-events-close" onClick={() => setSelectedDay(null)}>
+                    <span className="material-icons-sharp">close</span>
+                  </button>
+                </div>
+                
+                {dayEvents.length === 0 ? (
+                  <div className="day-events-empty">
+                    <span className="material-icons-sharp">event</span>
+                    <p>Нет событий в этот день</p>
+                  </div>
+                ) : (
+                  <div className="day-events-list">
+                    {dayEvents.map(event => (
+                      <div key={event.id} className="event-card day-event-card" style={{ borderLeftColor: event.color || '#7380ec' }}>
+                        <div className="event-card-header">
+                          <div className="event-card-info">
+                            <h3>{event.title}</h3>
+                            <div className="event-card-meta">
+                              <span className="event-meta-item">
+                                <span className="material-icons-sharp">location_on</span>
+                                {event.location}
+                              </span>
+                              <span className="event-meta-item">
+                                <span className="material-icons-sharp">schedule</span>
+                                {formatDate(event.start_date)}
+                              </span>
+                              {event.recurrence !== 'none' && (
+                                <span className="event-meta-item">
+                                  <span className="material-icons-sharp">repeat</span>
+                                  {getRecurrenceLabel(event.recurrence)}
+                                </span>
+                              )}
+                            </div>
+                            {event.description && (
+                              <p className="event-description">{event.description}</p>
+                            )}
+                          </div>
+                          <div className="event-card-actions">
+                            {getStatusBadge(event)}
+                            <span className="event-participants-count">
+                              <span className="material-icons-sharp">people</span>
+                              {event.current_participants}
+                              {event.max_participants && `/${event.max_participants}`}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="event-card-actions-bottom">
+                          {canManageEvents && (
+                            <>
+                              <button 
+                                className="event-action-btn edit"
+                                onClick={() => handleEditClick(event)}
+                              >
+                                <span className="material-icons-sharp">edit</span>
+                              </button>
+                              <button 
+                                className="event-action-btn delete"
+                                onClick={() => handleDeleteEvent(event.id)}
+                              >
+                                <span className="material-icons-sharp">delete</span>
+                              </button>
+                            </>
+                          )}
+                          {event.status === 'published' && event.is_active && !isEventFull(event) && canViewEvent(event) && (
+                            <button 
+                              className="event-action-btn register"
+                              onClick={() => handleRegisterForEvent(event.id)}
+                              disabled={registering}
+                            >
+                              <span className="material-icons-sharp">event</span>
+                              {isUserRegistered(event) ? 'Зарегистрирован' : 'Записаться'}
+                            </button>
+                          )}
+                          <button 
+                            className="event-action-btn participants"
+                            onClick={() => handleViewParticipants(event)}
+                          >
+                            <span className="material-icons-sharp">group</span>
+                            Участники
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

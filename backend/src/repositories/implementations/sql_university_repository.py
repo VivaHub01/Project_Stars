@@ -9,7 +9,6 @@ from src.models.university import University
 from src.models.supervisor import Supervisor, university_supervisor
 from src.models.admin import university_admin
 from src.models.user import User
-from src.models.supervisor import Supervisor
 from src.repositories.abstract.university_repository import UniversityRepository
 
 class SQLUniversityRepository(UniversityRepository):
@@ -18,7 +17,12 @@ class SQLUniversityRepository(UniversityRepository):
     
     async def get_by_id(self, university_id: int) -> Optional[University]:
         result = await self._session.execute(
-            select(University).filter(University.id == university_id)
+            select(University)
+            .options(
+                selectinload(University.supervisors),
+                selectinload(University.admins)
+            )
+            .filter(University.id == university_id)
         )
         return result.scalars().first()
     
@@ -35,7 +39,10 @@ class SQLUniversityRepository(UniversityRepository):
         return result.scalar_one_or_none()
     
     async def get_all(self, skip: int = 0, limit: int = 100, is_active: Optional[bool] = None) -> List[University]:
-        query = select(University)
+        query = select(University).options(
+            selectinload(University.supervisors),
+            selectinload(University.admins)
+        )
         if is_active is not None:
             query = query.filter(University.is_active == is_active)
         query = query.offset(skip).limit(limit)
@@ -45,6 +52,10 @@ class SQLUniversityRepository(UniversityRepository):
     async def get_by_region(self, region: str, skip: int = 0, limit: int = 100) -> List[University]:
         result = await self._session.execute(
             select(University)
+            .options(
+                selectinload(University.supervisors),
+                selectinload(University.admins)
+            )
             .filter(University.region == region)
             .offset(skip)
             .limit(limit)
@@ -54,6 +65,10 @@ class SQLUniversityRepository(UniversityRepository):
     async def get_by_city(self, city: str, skip: int = 0, limit: int = 100) -> List[University]:
         result = await self._session.execute(
             select(University)
+            .options(
+                selectinload(University.supervisors),
+                selectinload(University.admins)
+            )
             .filter(University.city == city)
             .offset(skip)
             .limit(limit)

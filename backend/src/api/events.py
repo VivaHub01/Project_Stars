@@ -1,5 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
 from typing import List
 import uuid
 from datetime import datetime
@@ -11,8 +10,19 @@ from src.dependencies.services import get_event_service
 from src.utils.security import get_current_user, allow_supervisor
 from src.models.user import User
 from src.core.config import settings
+from src.models.event import EventStatus
 
 events_router = APIRouter(prefix="/events", tags=["Events"])
+
+@events_router.get("/", response_model=List[EventResponse])
+async def get_all_events(
+    request: Request,
+    skip: int = 0,
+    limit: int = 100,
+    _ = Depends(get_current_user),
+    event_service: EventService = Depends(get_event_service)
+):
+    return await event_service.get_all_events(skip, limit, request)
 
 @events_router.get("/university/{university_slug}", response_model=List[EventResponse])
 async def get_university_events(

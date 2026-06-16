@@ -29,7 +29,7 @@ if ! command -v jq &> /dev/null; then
     exit 1
 fi
 
-echo -e "${YELLOW}[1/9] Проверка API...${NC}"
+echo -e "${YELLOW}Проверка API...${NC}"
 health=$(curl -s "${API_URL}/dev/health" 2>/dev/null)
 if echo "$health" | grep -q "DEV"; then
     echo -e "${GREEN}  API доступен${NC}"
@@ -39,42 +39,42 @@ else
 fi
 
 # ========== ШАГ 1: Создание пользователей ==========
-echo -e "${YELLOW}[1/7] Создание пользователей...${NC}"
+echo -e "${YELLOW}[1/9] Создание пользователей...${NC}"
 bash "${SCRIPT_DIR}/create_test_users.sh"
 check_success
 
 # ========== ШАГ 2: Создание университета ==========
-echo -e "${YELLOW}[2/7] Создание университета...${NC}"
+echo -e "${YELLOW}[2/9] Создание университета...${NC}"
 bash "${SCRIPT_DIR}/create_university.sh"
 check_success
 
 # ========== ШАГ 3: Добавление супервайзера и админа ==========
-echo -e "${YELLOW}[3/7] Добавление супервайзера и админа...${NC}"
+echo -e "${YELLOW}[3/9] Добавление супервайзера и админа...${NC}"
 bash "${SCRIPT_DIR}/add_supervisor_admin.sh"
 check_success
 
 # ========== ШАГ 4: Создание акселератора ==========
-echo -e "${YELLOW}[4/7] Создание акселератора...${NC}"
+echo -e "${YELLOW}[4/9] Создание акселератора...${NC}"
 bash "${SCRIPT_DIR}/create_accelerator.sh"
 check_success
 
 # ========== ШАГ 5: Создание формы заявки ==========
-echo -e "${YELLOW}[5/7] Создание формы заявки...${NC}"
+echo -e "${YELLOW}[5/9] Создание формы заявки...${NC}"
 bash "${SCRIPT_DIR}/create_application_form.sh"
 check_success
 
 # ========== ШАГ 6: Создание этапов ==========
-echo -e "${YELLOW}[6/7] Создание этапов...${NC}"
+echo -e "${YELLOW}[6/9] Создание этапов...${NC}"
 bash "${SCRIPT_DIR}/create_stages.sh"
 check_success
 
 # ========== ШАГ 7: Подача и одобрение заявки ==========
-echo -e "${YELLOW}[7/7] Подача и одобрение заявки...${NC}"
+echo -e "${YELLOW}[7/9] Подача и одобрение заявки...${NC}"
 bash "${SCRIPT_DIR}/submit_and_approve_application.sh"
 check_success
 
 # ========== ШАГ 8: Добавление команды ==========
-echo -e "${YELLOW}[8/7] Добавление команды в проект...${NC}"
+echo -e "${YELLOW}[8/9] Добавление команды в проект...${NC}"
 
 # Получаем ID проекта
 leader_login=$(curl -s -X POST "${API_URL}/auth/login" \
@@ -101,7 +101,7 @@ else
 fi
 
 # ========== ШАГ 9: Заполнение этапов ==========
-echo -e "${YELLOW}[9/7] Заполнение этапов...${NC}"
+echo -e "${YELLOW}[9/9] Заполнение этапов...${NC}"
 
 # Этап 1 - без проверки
 echo -e "  ${YELLOW}Этап 1 (Team Formation)...${NC}"

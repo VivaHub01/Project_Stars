@@ -1,16 +1,29 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, func, delete, or_
 from typing import Optional, List
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
-from src.models.event import Event, event_participants
+from src.models.event import Event, EventStatus, event_participants
 from src.models.user import User
+from src.models.university import University
+from src.models.supervisor import university_supervisor
 from src.repositories.abstract.event_repository import EventRepository
+
 
 class SQLEventRepository(EventRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
+
+    async def get_all(self, skip: int = 0, limit: int = 100) -> List[Event]:
+        result = await self._session.execute(
+            select(Event)
+            .where(Event.status == EventStatus.PUBLISHED)
+            .order_by(Event.start_date.asc())
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
 
     async def get_by_id(self, event_id: uuid.UUID) -> Optional[Event]:
         result = await self._session.execute(
@@ -21,10 +34,23 @@ class SQLEventRepository(EventRepository):
     async def get_by_university(self, university_id: int, skip: int = 0, limit: int = 100) -> List[Event]:
         result = await self._session.execute(
             select(Event)
-            .where(Event.university_id == university_id, Event.status == EventStatus.PUBLISHED)
+            .where(
+                Event.university_id == university_id,
+                Event.status == EventStatus.PUBLISHED
+            )
             .order_by(Event.start_date.asc())
             .offset(skip)
             .limit(limit)
+        )
+        return result.scalars().all()
+
+    async def get_by_supervisor_universities(self, supervisor_id: uuid.UUID) -> List[Event]:
+        result = await self._session.execute(
+            select(Event)
+            .join(University)
+            .join(university_supervisor)
+            .where(university_supervisor.c.supervisor_id == supervisor_id)
+            .order_by(Event.start_date.asc())
         )
         return result.scalars().all()
 

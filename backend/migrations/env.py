@@ -29,6 +29,7 @@ from src.models.stage_progress import StageProgress
 from src.models.project import Project, project_team
 from src.models.message import Message
 from src.models.event import Event
+from src.models.university_student import UniversityStudent
 
 config = context.config
 

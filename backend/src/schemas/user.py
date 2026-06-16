@@ -84,6 +84,8 @@ class UserResponse(BaseModel):
     patronymic: str | None = None
     phone_number: str | None = None
     photo_url: str | None = None
+    group: str | None = None
+    direction_of_training: str | None = None
     created_at: datetime
     updated_at: datetime
 

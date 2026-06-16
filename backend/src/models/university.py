@@ -60,3 +60,9 @@ class University(Base):
         back_populates="university",
         cascade="all, delete-orphan"
     )
+
+    students: Mapped[List["UniversityStudent"]] = relationship(
+        "UniversityStudent",
+        back_populates="university",
+        cascade="all, delete-orphan"
+    )

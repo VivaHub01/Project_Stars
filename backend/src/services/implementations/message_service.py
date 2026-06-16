@@ -77,7 +77,7 @@ class MessageServiceImpl(MessageService):
             'related_entity_id': project_id
         }
         await self._message_repository.create_message(message_data)
-        
+
     async def send_stage_review_result(self, recipient_id: uuid.UUID, project_id: int, project_name: str, stage_id: int, stage_name: str, stage_order: int, status: str, comment: str = None):
         if status == 'approved':
             title = f'Этап {stage_order} - {stage_name} в проекте «{project_name}» одобрен'

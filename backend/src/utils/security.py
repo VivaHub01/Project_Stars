@@ -37,3 +37,5 @@ allow_superadmin = RoleChecker([Role.SUPERADMIN])
 allow_admin = RoleChecker([Role.ADMIN])
 allow_supervisor = RoleChecker([Role.SUPERVISOR])
 allow_user = RoleChecker([Role.USER])
+
+allow_analytics = RoleChecker([Role.SUPERADMIN, Role.ADMIN, Role.SUPERVISOR])

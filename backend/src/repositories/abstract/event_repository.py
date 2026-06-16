@@ -8,11 +8,19 @@ from src.models.user import User
 
 class EventRepository(ABC):
     @abstractmethod
+    async def get_all(self, skip: int = 0, limit: int = 100) -> List[Event]:
+        pass
+
+    @abstractmethod
     async def get_by_id(self, event_id: uuid.UUID) -> Optional[Event]:
         pass
 
     @abstractmethod
     async def get_by_university(self, university_id: int, skip: int = 0, limit: int = 100) -> List[Event]:
+        pass
+
+    @abstractmethod
+    async def get_by_supervisor_universities(self, supervisor_id: uuid.UUID) -> List[Event]:
         pass
 
     @abstractmethod

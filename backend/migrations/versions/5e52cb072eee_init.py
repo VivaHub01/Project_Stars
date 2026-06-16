@@ -1,8 +1,8 @@
 """init
 
-Revision ID: 0bf26c3d1bce
+Revision ID: 5e52cb072eee
 Revises: 
-Create Date: 2026-06-14 18:08:33.811136
+Create Date: 2026-06-15 02:03:28.520209
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '0bf26c3d1bce'
+revision: str = '5e52cb072eee'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -50,6 +50,8 @@ def upgrade() -> None:
     sa.Column('patronymic', sa.String(), nullable=True),
     sa.Column('phone_number', sa.String(), nullable=True),
     sa.Column('photo_path', sa.String(), nullable=True),
+    sa.Column('group', sa.String(), nullable=True),
+    sa.Column('direction_of_training', sa.String(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.PrimaryKeyConstraint('id')
@@ -109,6 +111,20 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('university_id', 'user_id')
     )
+    op.create_table('university_students',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Uuid(), nullable=False),
+    sa.Column('university_id', sa.Integer(), nullable=False),
+    sa.Column('status', sa.Enum('PENDING', 'APPROVED', 'REJECTED', name='studentstatus'), nullable=False),
+    sa.Column('group', sa.String(), nullable=False),
+    sa.Column('direction_of_training', sa.String(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['university_id'], ['universities.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('user_id', name='uq_university_students_user_id')
+    )
     op.create_table('accelerator_application_forms',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('accelerator_id', sa.Integer(), nullable=False),
@@ -144,7 +160,7 @@ def upgrade() -> None:
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('title', sa.String(), nullable=False),
     sa.Column('body', sa.String(), nullable=False),
-    sa.Column('message_type', sa.Enum('APPLICATION_SUBMITTED', 'APPLICATION_APPROVED', 'APPLICATION_REJECTED', 'STAGE_COMPLETED', 'STAGE_REVIEW', 'STAGE_REJECTED', 'PROJECT_CREATED', 'DIRECT', name='messagetype'), nullable=False),
+    sa.Column('message_type', sa.Enum('APPLICATION_SUBMITTED', 'APPLICATION_APPROVED', 'APPLICATION_REJECTED', 'STAGE_COMPLETED', 'STAGE_REVIEW', 'STAGE_REJECTED', 'PROJECT_CREATED', 'DIRECT', 'STUDENT_APPLICATION_SUBMITTED', 'STUDENT_APPLICATION_APPROVED', 'STUDENT_APPLICATION_REJECTED', name='messagetype'), nullable=False),
     sa.Column('status', sa.Enum('UNREAD', 'READ', name='messagestatus'), nullable=False),
     sa.Column('sender_id', sa.Uuid(), nullable=True),
     sa.Column('recipient_id', sa.Uuid(), nullable=True),
@@ -316,6 +332,7 @@ def downgrade() -> None:
     op.drop_table('event_participants')
     op.drop_table('accelerator_stages')
     op.drop_table('accelerator_application_forms')
+    op.drop_table('university_students')
     op.drop_table('university_admin')
     op.drop_table('supervisors')
     op.drop_table('events')

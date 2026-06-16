@@ -20,6 +20,7 @@ from src.repositories.implementations.sql_supervisor_repository import SQLSuperv
 from src.repositories.implementations.sql_admin_repository import SQLAdminRepository
 from src.repositories.implementations.sql_application_form_repository import SQLApplicationFormRepository
 from src.repositories.implementations.sql_project_repository import SQLProjectRepository
+from src.repositories.implementations.sql_university_student_repository import SQLUniversityStudentRepository
 
 from src.repositories.abstract.user_repository import UserRepository
 from src.repositories.abstract.email_repository import EmailRepository
@@ -38,6 +39,7 @@ from src.repositories.abstract.supervisor_repository import SupervisorRepository
 from src.repositories.abstract.admin_repository import AdminRepository
 from src.repositories.abstract.application_form_repository import ApplicationFormRepository
 from src.repositories.abstract.project_repository import ProjectRepository
+from src.repositories.abstract.university_student_repository import UniversityStudentRepository
 
 def get_user_repository(session: AsyncSession = Depends(get_db_session)) -> UserRepository:
     return SQLUserRepository(session)
@@ -89,3 +91,6 @@ def get_application_form_repository(session: AsyncSession = Depends(get_db_sessi
 
 def get_project_repository(session: AsyncSession = Depends(get_db_session)) -> ProjectRepository:
     return SQLProjectRepository(session)
+
+def get_university_student_repository(session: AsyncSession = Depends(get_db_session)) -> UniversityStudentRepository:
+    return SQLUniversityStudentRepository(session)

@@ -35,6 +35,14 @@ class SQLProjectRepository(ProjectRepository):
         )
         return result.scalar_one_or_none()
     
+    async def get_all(self) -> List[Project]:
+        result = await self._session.execute(
+            select(Project)
+            .options(selectinload(Project.team_members))
+            .order_by(Project.created_at.desc())
+        )
+        return result.scalars().all()
+    
     async def get_accelerator_projects(self, accelerator_id: int) -> List[Project]:
         result = await self._session.execute(
             select(Project)
@@ -162,3 +170,32 @@ class SQLProjectRepository(ProjectRepository):
             })
         
         return team_members
+
+    async def get_by_university(self, university_id: int) -> List[Project]:
+        result = await self._session.execute(
+            select(Project)
+            .join(Accelerator)
+            .where(Accelerator.university_id == university_id)
+            .options(
+                selectinload(Project.team_members),
+                selectinload(Project.current_stage),
+                selectinload(Project.accelerator).selectinload(Accelerator.stages),
+                selectinload(Project.stage_progress)
+            )
+            .order_by(Project.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def get_by_supervisor(self, supervisor_id: uuid.UUID) -> List[Project]:
+        result = await self._session.execute(
+            select(Project)
+            .where(Project.supervisor_id == supervisor_id)
+            .options(
+                selectinload(Project.team_members),
+                selectinload(Project.current_stage),
+                selectinload(Project.accelerator).selectinload(Accelerator.stages),
+                selectinload(Project.stage_progress)
+            )
+            .order_by(Project.created_at.desc())
+        )
+        return result.scalars().all()

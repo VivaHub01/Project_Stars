@@ -22,6 +22,11 @@ import Project from './pages/projects/Project';
 import ProjectStages from './pages/projects/ProjectStages';
 import ProjectReview from './pages/projects/ProjectReview';
 import Events from './pages/events/Events';
+import Analytics from './pages/analytics/Analytics';
+import ProjectsList from './components/analytics/ProjectsList';
+import EventsList from './components/analytics/EventsList';
+import UniversitiesList from './components/analytics/UniversitiesList';
+import UsersList from './components/analytics/UsersList';
 
 
 function App() {
@@ -52,7 +57,16 @@ function App() {
                 <Route path="/university/:slug/accelerator/:acceleratorSlug" element={<Accelerator />} />
                 <Route path="/university/:slug/accelerator/:acceleratorSlug/apply" element={<AcceleratorApply />} />
                 <Route path="/university/:slug" element={<University />} />
-                <Route path="/university/:slug/events" element={<Events />} />
+                <Route path="/events" element={<Events />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/analytics/projects" element={<ProjectsList />} />
+                <Route path="/analytics/projects/:status" element={<ProjectsList />} />
+                <Route path="/analytics/events" element={<EventsList />} />
+                <Route path="/analytics/events/:status" element={<EventsList />} />
+                <Route path="/analytics/universities" element={<UniversitiesList />} />
+                <Route path="/analytics/universities/:status" element={<UniversitiesList />} />
+                <Route path="/analytics/users" element={<UsersList />} />
+                <Route path="/analytics/users/:role" element={<UsersList />} />
             </Route>
         </Routes>
     );

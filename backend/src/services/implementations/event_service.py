@@ -3,8 +3,8 @@ import uuid
 import json
 from pathlib import Path
 from typing import Optional, List
-from datetime import datetime, timedelta
-from fastapi import HTTPException, status, UploadFile, Request
+from datetime import datetime, timezone, timedelta
+from fastapi import HTTPException, UploadFile, Request
 
 from src.schemas.event import EventCreate, EventUpdate, EventResponse
 from src.services.abstract.event_service import EventService
@@ -42,6 +42,19 @@ class EventServiceImpl(EventService):
         if not university:
             raise HTTPException(status_code=404, detail="University not found")
         return university
+
+    async def get_all_events(self, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
+        events = await self._event_repository.get_all(skip, limit)
+        
+        responses = []
+        for event in events:
+            response = EventResponse.model_validate(event)
+            response.is_full = event.max_participants is not None and event.current_participants >= event.max_participants
+            response.can_register = (event.max_participants is None or event.current_participants < event.max_participants) and event.is_active and event.status == EventStatus.PUBLISHED
+            if request and event.image_path:
+                response.image_url = self._get_image_url(request, event.id, event.image_path)
+            responses.append(response)
+        return responses
 
     async def get_event(self, event_id: uuid.UUID, request: Request = None) -> Optional[EventResponse]:
         event = await self._event_repository.get_by_id(event_id)
@@ -114,14 +127,12 @@ class EventServiceImpl(EventService):
         event_data['created_by'] = user_id
         event_data['current_participants'] = 0
         
-        # Проверка рекурренции
         if event_data.get('recurrence') and event_data['recurrence'] != EventRecurrence.NONE:
             if not event_data.get('recurrence_days'):
                 raise HTTPException(
                     status_code=400,
                     detail="Recurrence days are required for recurring events"
                 )
-            # Преобразуем список дней в JSON строку
             if isinstance(event_data['recurrence_days'], list):
                 event_data['recurrence_days'] = json.dumps(event_data['recurrence_days'])
 
@@ -144,7 +155,6 @@ class EventServiceImpl(EventService):
 
         update_data = event_update.model_dump(exclude_unset=True)
 
-        # Обработка рекурренции
         if 'recurrence_days' in update_data and update_data['recurrence_days'] is not None:
             if isinstance(update_data['recurrence_days'], list):
                 update_data['recurrence_days'] = json.dumps(update_data['recurrence_days'])

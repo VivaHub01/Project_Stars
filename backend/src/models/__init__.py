@@ -14,6 +14,7 @@ from .stage_progress import StageProgress
 from .project import Project, project_team
 from .message import Message
 from .event import Event
+from .university_student import UniversityStudent, StudentStatus
 
 __all__ = [
     'User',
@@ -33,5 +34,7 @@ __all__ = [
     'Project',
     'project_team',
     'Message',
-    'Event'
+    'Event',
+    'UniversityStudent',
+    'StudentStatus'
 ]

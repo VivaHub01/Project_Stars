@@ -8,6 +8,10 @@ from src.schemas.event import EventCreate, EventUpdate, EventResponse
 
 class EventService(ABC):
     @abstractmethod
+    async def get_all_events(self, skip: int = 0, limit: int = 100, request: Request = None) -> List[EventResponse]:
+        pass
+
+    @abstractmethod
     async def get_event(self, event_id: uuid.UUID, request: Request = None) -> Optional[EventResponse]:
         pass
 
